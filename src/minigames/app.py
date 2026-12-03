@@ -50,8 +50,9 @@ def save_record(key, score):
 class CalibrationScene(Scene):
     """Muestra el punto de calibración mientras la fuente esté calibrando."""
 
-    def __init__(self, w, h, needs_calibration):
+    def __init__(self, w, h, needs_calibration, hint="Calibrando: mira el círculo azul"):
         self.w, self.h = w, h
+        self.hint = hint
         self.target = None
         self.progress = None
         self.face = True
@@ -82,7 +83,7 @@ class CalibrationScene(Scene):
             pulse = 6 * abs(((now * 2) % 2) - 1)
             pygame.draw.circle(screen, ACCENT, [int(v) for v in self.target], int(26 + pulse), 4)
             pygame.draw.circle(screen, FG, [int(v) for v in self.target], 6)
-        title = "Calibrando: mira el círculo azul"
+        title = self.hint
         if self.progress is not None:
             title += f"  {int(self.progress * 100)}%"
         draw_text(screen, fonts.big, title, (self.w / 2, 50), ACCENT)
@@ -151,7 +152,7 @@ class MenuScene(Scene):
             if looking:
                 draw_dwell_bar(screen, z, self.picker.progress, color)
         draw_text(screen, fonts.small,
-                  "Mira un juego 1.5 s para empezar · teclas 1-4 · Esc para salir",
+                  "Mira un juego 1.5 s para empezar · teclas 1-4 · R recalibrar · Esc salir",
                   (self.w / 2, self.h - 22), MUTED)
 
 
@@ -207,7 +208,23 @@ class App:
         self.running = True
         self.last_point = None
         self.results = []  # (clave, puntaje, resumen) de cada partida, para tests/logs
-        self.scene = CalibrationScene(self.w, self.h, source.needs_calibration)
+        self.scene = self._calibration_scene()
+
+    def _calibration_scene(self):
+        hint = getattr(self.source, "calibration_hint", "Calibrando: mira el círculo azul")
+        return CalibrationScene(self.w, self.h, self.source.needs_calibration, hint)
+
+    def recalibrate(self):
+        """Tecla R: abandona lo que se esté jugando y vuelve a calibrar."""
+        if not hasattr(self.source, "recalibrate"):
+            print("[minijuegos] esta entrada no permite recalibrar")
+            return
+        if self.recorder is not None:
+            self.recorder.finalize()
+            self.recorder = None
+        self.source.recalibrate()
+        self.scene = self._calibration_scene()
+        print("[minijuegos] recalibrando")
 
     # ---- transiciones
     def _after_calibration(self):
@@ -270,6 +287,8 @@ class App:
                     self.running = False
             elif event.key == pygame.K_c:
                 self.show_gaze = not self.show_gaze
+            elif event.key == pygame.K_r:
+                self.recalibrate()
             else:
                 self.scene.on_key(event.key)
 
@@ -317,14 +336,96 @@ class App:
         return self.results
 
 
+# ------------------------------------------------------------ elegir el modo
+INPUT_MODES = [
+    ("auto", "Ojos", "Sigue tu mirada con EyeGestures. Calibra mirando el círculo azul.", ACCENT),
+    ("cabeza", "Cabeza", "Apunta con la nariz. Más estable con lentes o si te mueves.", GOOD),
+    ("mouse", "Mouse", "Sin cámara: el mouse hace de mirada. Para probar los juegos.", GOLD),
+]
+
+
+class ModeScene(Scene):
+    """Primera pantalla: elegir cómo se controla (clic o teclas 1-3).
+
+    Se usa el mouse/teclado porque todavía no hay mirada calibrada.
+    """
+
+    KEYS = {pygame.K_1: 0, pygame.K_2: 1, pygame.K_3: 2,
+            pygame.K_KP1: 0, pygame.K_KP2: 1, pygame.K_KP3: 2}
+
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.choice = None
+        self.cancelled = False
+
+    def rects(self):
+        n = len(INPUT_MODES)
+        gap = int(self.w * 0.03)
+        width = int((self.w * 0.84 - gap * (n - 1)) / n)
+        height = int(self.h * 0.5)
+        left = int(self.w * 0.08)
+        top = int(self.h * 0.28)
+        return [pygame.Rect(left + i * (width + gap), top, width, height) for i in range(n)]
+
+    def pick_at(self, pos):
+        for i, rect in enumerate(self.rects()):
+            if rect.collidepoint(pos):
+                self.choice = INPUT_MODES[i][0]
+                self.finished = True
+                return self.choice
+        return None
+
+    def on_key(self, key):
+        if key in self.KEYS:
+            self.choice = INPUT_MODES[self.KEYS[key]][0]
+            self.finished = True
+        elif key == pygame.K_ESCAPE:
+            self.cancelled = True
+            self.finished = True
+
+    def draw(self, screen, fonts, now):
+        screen.fill(BG)
+        draw_text(screen, fonts.big, "Eye Motion · Minijuegos", (self.w // 2, int(self.h * 0.1)), ACCENT)
+        draw_text(screen, fonts.normal, "¿Cómo quieres controlar los juegos?", (self.w // 2, int(self.h * 0.19)), FG)
+        mouse = pygame.mouse.get_pos()
+        for i, (rect, (_, title, hint, color)) in enumerate(zip(self.rects(), INPUT_MODES)):
+            hover = rect.collidepoint(mouse)
+            pygame.draw.rect(screen, tuple(int(c * (0.35 if hover else 0.18)) for c in color), rect, border_radius=16)
+            pygame.draw.rect(screen, color, rect, width=4 if hover else 2, border_radius=16)
+            draw_text(screen, fonts.big, title, (rect.centerx, rect.top + int(rect.h * 0.3)), color)
+            draw_wrapped(screen, fonts.small, hint, (rect.centerx, rect.top + int(rect.h * 0.58)), rect.w - 40)
+            draw_text(screen, fonts.small, f"Tecla {i + 1}", (rect.centerx, rect.bottom - 30), MUTED)
+        draw_text(screen, fonts.small, "Haz clic en un modo o pulsa 1, 2 o 3 · Esc para salir · R recalibra durante el juego",
+                  (self.w // 2, int(self.h * 0.88)), MUTED)
+
+
+def choose_input(screen, clock_fn=time.monotonic):
+    """Muestra ModeScene hasta que se elija un modo. Devuelve la clave o None si se sale."""
+    w, h = screen.get_size()
+    scene, fonts, clock = ModeScene(w, h), Fonts(h), pygame.time.Clock()
+    while not scene.finished:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                return None
+            if event.type == pygame.KEYDOWN:
+                scene.on_key(event.key)
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                scene.pick_at(event.pos)
+        scene.draw(screen, fonts, clock_fn())
+        pygame.display.flip()
+        clock.tick(30)
+    return None if scene.cancelled else scene.choice
+
+
 def main(argv=None):
     import argparse
 
     from .gaze_input import make_source
 
     parser = argparse.ArgumentParser(description="Minijuegos controlados con la mirada")
-    parser.add_argument("--input", default="auto", choices=["auto", "v4", "v3", "mouse"],
-                        help="fuente de mirada (auto: v4 -> v3 -> mouse)")
+    parser.add_argument("--input", default=None, choices=["auto", "v4", "v3", "cabeza", "mouse"],
+                        help="auto (ojos: v4 -> v3 -> mouse), cabeza (apuntar con la nariz) o mouse; "
+                             "si no se indica, se elige en una pantalla al inicio")
     parser.add_argument("--game", choices=sorted(GAMES_BY_KEY), help="abrir un juego directo")
     parser.add_argument("--layout", choices=["2x2", "2x4", "3x3"],
                         help="cambiar la cuadrícula de zonas (Topo, Memoria, Atrapa)")
@@ -334,10 +435,6 @@ def main(argv=None):
     parser.add_argument("--no-record", action="store_true", help="no guardar sesiones ni récords")
     args = parser.parse_args(argv)
 
-    try:
-        source = make_source(args.input, camera=args.camera, calibration_points=args.points)
-    except RuntimeError as exc:
-        raise SystemExit(f"[minijuegos] {exc}")
     pygame.init()
     pygame.font.init()
     if args.windowed:
@@ -347,6 +444,14 @@ def main(argv=None):
         screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
     pygame.display.set_caption("Eye Motion - Minijuegos")
     try:
+        kind = args.input or choose_input(screen)
+        if kind is None:
+            return
+        print(f"[minijuegos] modo elegido: {kind}")
+        try:
+            source = make_source(kind, camera=args.camera, calibration_points=args.points)
+        except RuntimeError as exc:
+            raise SystemExit(f"[minijuegos] {exc}")
         App(source, screen, game_key=args.game, layout=args.layout,
             record=not args.no_record).run()
     finally:

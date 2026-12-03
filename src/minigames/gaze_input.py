@@ -31,6 +31,7 @@ class GazeSample:
 class BaseSource:
     name = "base"
     needs_calibration = False
+    calibration_hint = "Calibrando: mira el círculo azul"
 
     def __init__(self, smoothing=6):
         self._hist = deque(maxlen=max(1, int(smoothing)))
@@ -240,6 +241,12 @@ class V3Source(BaseSource):
         self.iterator = 0
         self._prev_target = None
 
+    def recalibrate(self):
+        """Vuelve a mostrar puntos de calibración (el modelo suma los nuevos datos)."""
+        self.iterator = 0
+        self._prev_target = None
+        self.reset_smoothing()
+
     def read(self, w, h):
         import cv2
 
@@ -308,6 +315,11 @@ def make_source(kind="auto", camera=0, calibration_points=20):
     kind = (kind or "auto").lower()
     if kind == "mouse":
         return MouseSource()
+    if kind in ("cabeza", "head"):
+        from .head_input import HeadSource
+
+        print("[minijuegos] entrada: modo cabeza (apunta con la nariz)")
+        return HeadSource(camera=camera)
     try:
         if kind in ("auto", "v4") and v4_available():
             print("[minijuegos] entrada: EyeGestures v4")

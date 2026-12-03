@@ -25,8 +25,8 @@ except ImportError:
     from platform_utils import get_screen_size, move_mouse
     from session_store import SessionStore
 
-DEFAULT_DWELL_SECONDS = 1.0
-DEFAULT_CALIBRATION_RADIUS = 1000
+DEFAULT_DWELL_SECONDS = 1.5
+DEFAULT_CALIBRATION_RADIUS = 1400
 
 
 def _rects_for_draw(zones):

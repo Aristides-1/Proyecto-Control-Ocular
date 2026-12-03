@@ -435,3 +435,188 @@ def test_auto_usa_mouse_si_la_camara_no_abre(monkeypatch):
     assert isinstance(gi.make_source("auto"), gi.MouseSource)
     with pytest.raises(gi.CameraError):
         gi.make_source("v3")
+
+
+# ------------------------------------------------------------ modo cabeza
+from minigames import head_input  # noqa: E402
+from minigames.head_input import HeadSource, head_signal  # noqa: E402
+
+
+def fake_face(dx, dy, shift=(0.0, 0.0), scale=1.0):
+    """Landmarks de una cara con la nariz girada (dx, dy), movida y escalada."""
+    pts = [(0.5, 0.5)] * 478
+    fw, fh = 0.2 * scale, 0.4 * scale
+    sx, sy = 0.5 + shift[0], 0.5 + shift[1]
+    pts = list(pts)
+    pts[head_input.LEFT_CHEEK] = (sx - fw / 2, sy)
+    pts[head_input.RIGHT_CHEEK] = (sx + fw / 2, sy)
+    pts[head_input.FOREHEAD] = (sx, sy - fh / 2)
+    pts[head_input.CHIN] = (sx, sy + fh / 2)
+    pts[head_input.NOSE] = (sx + dx * fw, sy + dy * fh)
+    return pts
+
+
+def turn_for(fx, fy):
+    """Giro que hace una persona para apuntar a (fx, fy) de la pantalla.
+    La cámara no está espejada: girar a la derecha mueve la nariz a la izquierda."""
+    return -(fx - 0.5) * 0.5, (fy - 0.5) * 0.35 + 0.05
+
+
+class Clock:
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        self.t += DT
+        return self.t
+
+
+def calibrated_head(look=None):
+    """HeadSource calibrado por un usuario simulado que apunta a cada objetivo."""
+    state = {"target": None, "face": True, "shift": (0, 0), "scale": 1.0}
+
+    def landmarks(frame):
+        if not state["face"]:
+            return None
+        fx, fy = state["target"]
+        return fake_face(*turn_for(fx, fy), shift=state["shift"], scale=state["scale"])
+
+    src = HeadSource(capture=FakeCapture(), landmark_fn=landmarks, clock=Clock())
+    for _ in range(2000):
+        state["target"] = (head_input.TARGETS[min(src.target_index, 4)])
+        sample = src.read(W, H)
+        if not src.calibrating:
+            break
+    assert not src.calibrating
+    return src, state
+
+
+def test_head_signal_no_cambia_si_te_mueves_o_acercas():
+    base = head_signal(fake_face(0.1, -0.05))
+    moved = head_signal(fake_face(0.1, -0.05, shift=(0.15, -0.1), scale=1.6))
+    assert base == pytest.approx(moved)
+
+
+def test_cabeza_apunta_donde_miras():
+    src, state = calibrated_head()
+    for fx, fy in [(0.5, 0.5), (0.2, 0.3), (0.8, 0.75), (0.1, 0.9)]:
+        state["target"] = (fx, fy)
+        src.reset_smoothing()
+        x, y = src.read(W, H).point
+        assert x == pytest.approx(fx * W, abs=W * 0.03)
+        assert y == pytest.approx(fy * H, abs=H * 0.03)
+
+
+def test_cabeza_tolera_moverse_tras_calibrar():
+    src, state = calibrated_head()
+    state["target"] = (0.75, 0.25)
+    state["shift"], state["scale"] = (0.12, 0.05), 1.3  # se movió y se acercó
+    src.reset_smoothing()
+    x, y = src.read(W, H).point
+    assert x == pytest.approx(0.75 * W, abs=W * 0.03)
+    assert y == pytest.approx(0.25 * H, abs=H * 0.03)
+
+
+def test_cabeza_sin_rostro_reinicia_el_objetivo():
+    state = {"face": True}
+
+    def landmarks(frame):
+        return fake_face(0, 0) if state["face"] else None
+
+    src = HeadSource(capture=FakeCapture(), landmark_fn=landmarks, clock=Clock())
+    for _ in range(int(1.5 / DT)):
+        src.read(W, H)
+    assert src.samples[0]  # ya estaba juntando muestras del centro
+    state["face"] = False
+    sample = src.read(W, H)
+    assert sample.calibrating and not sample.face and src.samples[0] == []
+
+
+def test_tecla_r_recalibra_y_vuelve_al_menu():
+    pygame.init()
+    screen = pygame.display.set_mode((W, H))
+    src, state = calibrated_head()
+    state["target"] = (0.5, 0.5)
+    application = app_mod.App(src, screen, record=False)
+    application.scene = app_mod.MenuScene(W, H)
+    application.scene.on_key(pygame.K_2)
+    application.tick(0.0)
+    assert isinstance(application.scene, MemoriaGame)
+    application.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_r, mod=0))
+    assert isinstance(application.scene, app_mod.CalibrationScene) and src.calibrating
+    now = 0.0
+    while not isinstance(application.scene, app_mod.MenuScene) and now < 60:
+        state["target"] = head_input.TARGETS[min(src.target_index, 4)]
+        application.tick(now)
+        now += DT
+    assert isinstance(application.scene, app_mod.MenuScene)
+
+
+def test_landmarks_reales_con_frame_negro():
+    try:
+        fn = head_input.make_landmark_fn()
+    except Exception as exc:
+        pytest.skip(f"sin detector de rostro aquí: {exc}")
+    assert fn(np.zeros((480, 640, 3), np.uint8)) is None
+
+
+# ------------------------------------------------- elegir el modo de control
+def test_pantalla_de_modo_con_clic_y_teclas():
+    pygame.init()
+    screen = pygame.display.set_mode((W, H))
+    scene = app_mod.ModeScene(W, H)
+    scene.draw(screen, core.Fonts(H), 0.0)
+    rects = scene.rects()
+    assert len(rects) == 3 and all(screen.get_rect().contains(r) for r in rects)
+    assert scene.pick_at((5, 5)) is None and not scene.finished
+    assert scene.pick_at(rects[1].center) == "cabeza" and scene.finished
+    for key, mode in [(pygame.K_1, "auto"), (pygame.K_2, "cabeza"), (pygame.K_3, "mouse")]:
+        s = app_mod.ModeScene(W, H); s.on_key(key)
+        assert s.finished and s.choice == mode
+    s = app_mod.ModeScene(W, H); s.on_key(pygame.K_ESCAPE)
+    assert s.finished and s.cancelled
+
+
+def test_choose_input_devuelve_el_modo_elegido():
+    pygame.init()
+    screen = pygame.display.set_mode((W, H))
+    pygame.event.clear()
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2, mod=0))
+    assert app_mod.choose_input(screen) == "cabeza"
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0))
+    assert app_mod.choose_input(screen) is None
+
+
+def test_main_pasa_el_modo_elegido_a_make_source(monkeypatch):
+    import minigames.gaze_input as gi
+    seen = {}
+
+    class StopApp(Exception):
+        pass
+
+    def fake_make_source(kind, **kw):
+        seen["kind"] = kind
+        raise StopApp
+
+    monkeypatch.setattr(gi, "make_source", fake_make_source)
+    monkeypatch.setattr(app_mod, "choose_input", lambda screen: "mouse")
+    with pytest.raises(StopApp):
+        app_mod.main(["--windowed"])
+    assert seen["kind"] == "mouse"
+    with pytest.raises(StopApp):
+        app_mod.main(["--windowed", "--input", "cabeza"])
+    assert seen["kind"] == "cabeza"
+
+
+def test_boton_minijuegos_de_eye_motion_pasa_el_modo(monkeypatch):
+    """El menú Tk (src/__init__.py) lanza minijuegos.py con --input <modo>."""
+    import ast
+    src = open(os.path.join(ROOT, "src", "__init__.py"), encoding="utf-8").read()
+    tree = ast.parse(src)
+    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "EyeControlApp_TK")
+    names = {n.name for n in cls.body if isinstance(n, ast.FunctionDef)}
+    assert {"play_minigames", "launch_minigames"} <= names
+    modes = next(n for n in cls.body if isinstance(n, ast.Assign)
+                 and getattr(n.targets[0], "id", "") == "MINIGAME_MODES")
+    assert [e.elts[0].value for e in modes.value.elts] == ["auto", "cabeza", "mouse"]
+    assert '["--input", mode]' in src
