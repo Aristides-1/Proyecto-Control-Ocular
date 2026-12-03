@@ -1,17 +1,4 @@
-build
-recording/*
-dataSetPreparing/*
-pyYTdownload.py
-*.pyc
-__pycache__/*
-dist/*
-venv
-*.pyc
-dist/*
-*.csv
-data/*
-.env
+./src/__pycache__/*
+./src/sessions/*
 
-## Guarda tus propios datos aquí, tu calibración debe de ser unica :)
 
-examples/.pkl/*

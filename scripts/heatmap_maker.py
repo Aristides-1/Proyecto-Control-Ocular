@@ -71,7 +71,7 @@ def main(gaze_data_file,background_file = False, step = None, window_size = None
 
     # picture = background_file
 
-    recordings_path = f"{os.path.dirname(gaze_data_file)}/recordings"
+    recordings_path = os.path.join(os.path.dirname(gaze_data_file), "recordings")
 
     filename = gaze_data_file
     gaze_data = read_gaze_data_from_csv(filename)
@@ -98,14 +98,14 @@ def main(gaze_data_file,background_file = False, step = None, window_size = None
     if window_size == None or step == None:
         picture_path = None
         if background_file:
-            picture_path = f"{recordings_path}/{timestamps[0]}.png"
+            picture_path = os.path.join(recordings_path, f"{timestamps[0]}.png")
         draw_heatmap(data_points,screen_w,screen_h,picture_path)
     else:
         for i in range(0,len(timestamps),step):
             picture_path = None
             if background_file:
                 print(f"{background_file}")
-                picture_path = f"{recordings_path}/{timestamps[i]}.png"
+                picture_path = os.path.join(recordings_path, f"{timestamps[i]}.png")
             data_points_range = data_points[i:i+window_size]
             draw_heatmap(data_points_range,screen_w,screen_h,picture_path)
 
