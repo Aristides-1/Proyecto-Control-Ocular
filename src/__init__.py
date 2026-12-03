@@ -226,11 +226,37 @@ class EyeControlApp_TK:
     def check_face(self):
         pass
 
+    # modo -> (texto del botón, explicación); el modo se pasa como --input
+    MINIGAME_MODES = [
+        ("auto", "Ojos (EyeGestures)", "Sigue tu mirada. Calibra mirando el círculo azul."),
+        ("cabeza", "Cabeza (nariz)", "Apunta con la nariz. Más estable con lentes o si te mueves."),
+        ("mouse", "Mouse (sin cámara)", "Para probar los juegos sin calibrar."),
+    ]
+
     def play_minigames(self):
+        """Ventana para elegir el modo de control antes de abrir los minijuegos."""
+        win = tk.Toplevel(self.master)
+        win.title("Minijuegos - Modo de control")
+        win.resizable(False, False)
+        ttk.Label(win, text="¿Cómo quieres controlar los juegos?",
+                  font=("Arial", 13)).pack(padx=14, pady=(14, 8))
+        for mode, text, hint in self.MINIGAME_MODES:
+            ttk.Button(win, text=text,
+                       command=lambda m=mode: self.launch_minigames(m, win)).pack(
+                fill="x", padx=14, pady=(6, 0))
+            ttk.Label(win, text=hint, foreground="gray").pack(padx=14, pady=(0, 4))
+        ttk.Label(win, text="Durante el juego: R recalibra · Esc vuelve al menú",
+                  foreground="gray").pack(padx=14, pady=(6, 14))
+        return win
+
+    def launch_minigames(self, mode, win=None):
         games_path = os.path.normpath(
             os.path.join(os.path.dirname(__file__), "..", "minijuegos.py")
         )
-        _launch_if_exists(games_path, label="Minijuegos")
+        launched = _launch_if_exists(games_path, ["--input", mode], label=f"Minijuegos ({mode})")
+        if launched and win is not None:
+            win.destroy()
+        return launched
 
     def open_zones_wizard(self):
         print("[route] opening Gaze Zones calibration wizard")
