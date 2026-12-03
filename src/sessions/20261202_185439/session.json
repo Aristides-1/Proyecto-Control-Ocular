@@ -1,0 +1,92 @@
+{
+  "session_id": "20261202_185439",
+  "mode": "calibration",
+  "start_time": 1796255679.6784513,
+  "end_time": 1796255688.9965851,
+  "sample_count": 65,
+  "screen_width": 1920,
+  "screen_height": 1200,
+  "reused_calibration": true,
+  "calibration_map": [
+    [
+      480.0,
+      300.0
+    ],
+    [
+      960.0,
+      900.0
+    ],
+    [
+      1920.0,
+      600.0
+    ],
+    [
+      1440.0,
+      600.0
+    ],
+    [
+      0.0,
+      900.0
+    ],
+    [
+      960.0,
+      600.0
+    ],
+    [
+      1920.0,
+      300.0
+    ],
+    [
+      1440.0,
+      0.0
+    ],
+    [
+      480.0,
+      600.0
+    ],
+    [
+      960.0,
+      0.0
+    ],
+    [
+      0.0,
+      600.0
+    ],
+    [
+      1920.0,
+      1200.0
+    ],
+    [
+      1440.0,
+      1200.0
+    ],
+    [
+      480.0,
+      0.0
+    ],
+    [
+      1920.0,
+      0.0
+    ]
+  ],
+  "zones": {
+    "layout": "2x2",
+    "rows": 2,
+    "cols": 2,
+    "vertical_dividers": [
+      0.5
+    ],
+    "horizontal_dividers": [
+      0.5
+    ],
+    "dwell_seconds": 1.0,
+    "zone_actions": {},
+    "screen_width": 1920,
+    "screen_height": 1200
+  },
+  "events": [],
+  "files": {
+    "csv": "data.csv",
+    "heatmap": "heatmap.png"
+  }
+}
