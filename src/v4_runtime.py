@@ -339,6 +339,11 @@ def run(
         except Exception:
             pass
 
+        try:
+            cv2.destroyAllWindows()
+        except Exception:
+            pass
+
     session.set_calibration_map(calibration_points)
     result = session.finalize()
     print(f"[session] files: {result}")
