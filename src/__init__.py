@@ -122,6 +122,10 @@ class EyeControlApp_TK:
         )
         btn_sessions.grid(row=3, column=1, padx=4, pady=6, sticky="ew")
 
+        # Minijuegos controlados con la mirada (src/minigames)
+        btn_games = ttk.Button(btn_frame, text="Minijuegos", command=self.play_minigames)
+        btn_games.grid(row=4, column=0, columnspan=2, padx=4, pady=6, sticky="ew")
+
         # make columns expand evenly
         btn_frame.columnconfigure(0, weight=1)
         btn_frame.columnconfigure(1, weight=1)
@@ -221,6 +225,12 @@ class EyeControlApp_TK:
 
     def check_face(self):
         pass
+
+    def play_minigames(self):
+        games_path = os.path.normpath(
+            os.path.join(os.path.dirname(__file__), "..", "minijuegos.py")
+        )
+        _launch_if_exists(games_path, label="Minijuegos")
 
     def open_zones_wizard(self):
         print("[route] opening Gaze Zones calibration wizard")
