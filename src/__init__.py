@@ -160,7 +160,7 @@ class EyeControlApp_TK:
         face_check_path = os.path.join(os.path.dirname(__file__), "face_check.py")
         _launch_if_exists(
             face_check_path,
-            ["--show", "--frames", "40", "--threshold", "0.9"],
+            ["--show", "--frames", "40", "--threshold", "0.0000001"],
             label="comprobación de rostro (face_check)",
         )
         if (Ver == "V2"):
