@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Eye Motion</string>
+    <string name="status_idle">Ready. Grant camera access to begin.</string>
+    <string name="btn_calibrate">Calibrate</string>
+    <string name="btn_capture">Capture point</string>
+    <string name="btn_layout">Layout</string>
+    <string name="toggle_zones">Gaze zones</string>
+    <string name="permission_needed">Camera permission is required for eye tracking.</string>
+    <string name="permission_granted">Camera ready.</string>
+    <string name="no_face">No face detected</string>
+    <string name="tracking">Tracking</string>
+    <string name="calibrating">Look at the target, then tap Capture</string>
+    <string name="calibration_done">Calibration complete</string>
+</resources>
