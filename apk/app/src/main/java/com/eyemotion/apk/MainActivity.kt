@@ -129,7 +129,7 @@ class MainActivity : AppCompatActivity() {
                 analysis.setAnalyzer(cameraExecutor) { imageProxy ->
                     val helper = faceHelper
                     if (helper != null) {
-                        helper.detect(imageProxy, mirror = true)
+                        helper.detect(imageProxy)
                     } else {
                         imageProxy.close()
                     }
