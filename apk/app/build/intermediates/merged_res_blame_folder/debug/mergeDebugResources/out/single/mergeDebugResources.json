@@ -1,0 +1,10 @@
+[
+    {
+        "merged": "com.eyemotion.apk.app-debug-40:/drawable_ic_launcher.xml.flat",
+        "source": "com.eyemotion.apk.app-main-42:/drawable/ic_launcher.xml"
+    },
+    {
+        "merged": "com.eyemotion.apk.app-debug-40:/layout_activity_main.xml.flat",
+        "source": "com.eyemotion.apk.app-main-42:/layout/activity_main.xml"
+    }
+]
