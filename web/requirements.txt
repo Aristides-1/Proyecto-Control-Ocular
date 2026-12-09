@@ -1,0 +1,5 @@
+streamlit>=1.50
+eyeGestures==4.0.0
+opencv-python-headless
+mediapipe
+numpy
