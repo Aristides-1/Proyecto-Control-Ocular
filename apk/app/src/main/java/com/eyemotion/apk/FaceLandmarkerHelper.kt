@@ -45,7 +45,7 @@ class FaceLandmarkerHelper(
             .setMinFaceDetectionConfidence(0.5f)
             .setMinFacePresenceConfidence(0.5f)
             .setMinTrackingConfidence(0.5f)
-            .setOutputFaceBlendshapes(false)
+            .setOutputFaceBlendshapes(true)
             .setResultListener { result, _ ->
                 activeToken.set(0)
                 busy.set(false)

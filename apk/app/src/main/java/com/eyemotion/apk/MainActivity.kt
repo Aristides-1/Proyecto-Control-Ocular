@@ -1,6 +1,7 @@
 package com.eyemotion.apk
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.SystemClock
@@ -9,6 +10,7 @@ import android.util.Size
 import android.widget.Button
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.CameraSelector
@@ -19,7 +21,10 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
+import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -31,11 +36,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var detailText: TextView
     private lateinit var actionButton: Button
     private lateinit var layoutButton: Button
+    private lateinit var minigamesButton: Button
+    private lateinit var gamefaceButton: Button
     private lateinit var zonesSwitch: Switch
 
     private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var faceHelper: FaceLandmarkerHelper? = null
     private var cameraProvider: ProcessCameraProvider? = null
+    private var cameraStarted = false
+    private var cameraStarting = false
 
     private val estimator = GazeEstimator()
     private val calibration = Calibration()
@@ -68,11 +77,15 @@ class MainActivity : AppCompatActivity() {
         detailText = findViewById(R.id.detailText)
         actionButton = findViewById(R.id.actionButton)
         layoutButton = findViewById(R.id.layoutButton)
+        minigamesButton = findViewById(R.id.minigamesButton)
+        gamefaceButton = findViewById(R.id.gamefaceButton)
         zonesSwitch = findViewById(R.id.zonesSwitch)
 
         calibration.load(this)
         actionButton.setOnClickListener { onActionClicked() }
         layoutButton.setOnClickListener { onLayoutClicked() }
+        minigamesButton.setOnClickListener { openMinigames() }
+        gamefaceButton.setOnClickListener { openGameface() }
         zonesSwitch.setOnCheckedChangeListener { _, checked ->
             zonesEnabled = checked
             zonesKey = ""
@@ -107,6 +120,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startCamera() {
+        if (cameraStarted || cameraStarting) return
+        cameraStarting = true
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
             try {
@@ -142,8 +157,11 @@ class MainActivity : AppCompatActivity() {
                     preview,
                     analysis
                 )
+                cameraStarting = false
+                cameraStarted = true
                 setStatus(getString(R.string.permission_granted))
             } catch (t: Throwable) {
+                cameraStarting = false
                 Log.e(TAG, "Camera start failed", t)
                 setStatus("Camera error: ${t.message}")
             }
@@ -328,6 +346,69 @@ class MainActivity : AppCompatActivity() {
         setStatus("Layout ${gazeZones.layout}")
     }
 
+    private fun openMinigames() {
+        cameraProvider?.unbindAll()
+        cameraStarted = false
+        cameraStarting = false
+        startActivity(Intent(this, MinigamesActivity::class.java))
+    }
+
+    private fun openGameface() {
+        Log.i(TAG, "openGameface called")
+        cameraProvider?.unbindAll()
+        cameraStarted = false
+        cameraStarting = false
+
+        val launch = packageManager.getLaunchIntentForPackage(GAMEFACE_PACKAGE)
+        if (launch != null) {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                startActivity(launch)
+            } catch (t: Throwable) {
+                Log.e(TAG, "Could not launch GameFace", t)
+                Toast.makeText(this, R.string.gameface_launch_failed, Toast.LENGTH_LONG).show()
+                setStatus(getString(R.string.gameface_launch_failed))
+            }
+            return
+        }
+
+        installGameface()
+    }
+
+    private fun installGameface() {
+        Log.i(TAG, "installGameface called")
+        try {
+            val apk = File(cacheDir, "gameface.apk")
+            assets.open(GAMEFACE_ASSET).use { input ->
+                FileOutputStream(apk).use { output ->
+                    input.copyTo(output)
+                }
+            }
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apk)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            Toast.makeText(this, R.string.gameface_install_started, Toast.LENGTH_LONG).show()
+            setStatus(getString(R.string.gameface_install_started))
+        } catch (t: Throwable) {
+            Log.e(TAG, "Could not install GameFace", t)
+            Toast.makeText(this, R.string.gameface_install_failed, Toast.LENGTH_LONG).show()
+            setStatus(getString(R.string.gameface_install_failed))
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::previewView.isInitialized &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            startCamera()
+        }
+    }
+
     private fun refreshZones() {
         val width = overlay.width
         val height = overlay.height
@@ -355,6 +436,8 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         cameraProvider?.unbindAll()
+        cameraStarted = false
+        cameraStarting = false
         faceHelper?.close()
         faceHelper = null
         cameraExecutor.shutdown()
@@ -362,5 +445,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "MainActivity"
+        private const val GAMEFACE_PACKAGE = "com.google.projectgameface"
+        private const val GAMEFACE_ASSET = "gameface.apk"
     }
 }

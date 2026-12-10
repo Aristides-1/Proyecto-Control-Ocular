@@ -12,4 +12,11 @@
     <string name="tracking">Tracking</string>
     <string name="calibrating">Look at the target, then tap Capture</string>
     <string name="calibration_done">Calibration complete</string>
+    <string name="btn_minigames">Minijuegos</string>
+    <string name="btn_gameface">GameFace</string>
+    <string name="btn_exit">Salir</string>
+    <string name="gameface_install_started">Instalador de Project GameFace abierto</string>
+    <string name="gameface_install_failed">No se pudo abrir el instalador de GameFace</string>
+    <string name="gameface_launch_failed">No se pudo abrir Project GameFace</string>
+    <string name="gameface_install_unknown">Permite instalar apps desconocidas a Eye Motion y vuelve a intentarlo</string>
 </resources>

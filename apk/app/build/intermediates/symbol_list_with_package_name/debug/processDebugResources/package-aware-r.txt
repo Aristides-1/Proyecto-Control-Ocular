@@ -3306,6 +3306,7 @@ id forever
 id fragment_container_view_tag
 id frost
 id fullscreen_header
+id gamefaceButton
 id ghost_view
 id ghost_view_holder
 id gone
@@ -3377,6 +3378,10 @@ id matrix
 id message
 id middle
 id mini
+id minigameBack
+id minigameStatus
+id minigameView
+id minigamesButton
 id month_grid
 id month_navigation_bar
 id month_navigation_fragment_toggle
@@ -3727,6 +3732,7 @@ layout abc_search_view
 layout abc_select_dialog_material
 layout abc_tooltip
 layout activity_main
+layout activity_minigames
 layout custom_dialog
 layout design_bottom_navigation_item
 layout design_bottom_sheet_dialog
@@ -3845,7 +3851,10 @@ string bottomsheet_drag_handle_clicked
 string bottomsheet_drag_handle_content_description
 string btn_calibrate
 string btn_capture
+string btn_exit
+string btn_gameface
 string btn_layout
+string btn_minigames
 string calibrating
 string calibration_done
 string call_notification_answer_action
@@ -3864,6 +3873,10 @@ string error_icon_content_description
 string exposed_dropdown_menu_content_description
 string fab_transformation_scrim_behavior
 string fab_transformation_sheet_behavior
+string gameface_install_failed
+string gameface_install_started
+string gameface_install_unknown
+string gameface_launch_failed
 string hide_bottom_view_on_scroll_behavior
 string icon_content_description
 string item_view_role_description
@@ -5266,3 +5279,4 @@ styleable ViewPager2 android_orientation
 styleable ViewStubCompat android_id android_layout android_inflatedId
 styleable ViewTransition android_id SharedValue SharedValueId clearsTag duration ifTagNotSet ifTagSet motionInterpolator motionTarget onStateTransition pathMotionArc setsTag transitionDisable upDuration viewTransitionMode
 styleable include constraintSet
+xml file_paths

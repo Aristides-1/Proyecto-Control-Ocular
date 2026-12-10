@@ -11,181 +11,211 @@
 11    <uses-permission android:name="android.permission.CAMERA" />
 11-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:4:5-65
 11-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:4:22-62
-12
-13    <uses-feature
-13-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:5:5-89
-14        android:name="android.hardware.camera.any"
-14-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:5:19-61
-15        android:required="false" />
-15-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:5:62-86
-16
-17    <permission
-17-->[androidx.core:core:1.13.1] /home/arglnx/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/AndroidManifest.xml:22:5-24:47
-18        android:name="com.eyemotion.apk.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
-18-->[androidx.core:core:1.13.1] /home/arglnx/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/AndroidManifest.xml:23:9-81
-19        android:protectionLevel="signature" />
-19-->[androidx.core:core:1.13.1] /home/arglnx/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/AndroidManifest.xml:24:9-44
-20
-21    <uses-permission android:name="com.eyemotion.apk.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" /> <!-- Although the *SdkVersion is captured in gradle build files, this is required for non gradle builds -->
-21-->[androidx.core:core:1.13.1] /home/arglnx/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/AndroidManifest.xml:26:5-97
-21-->[androidx.core:core:1.13.1] /home/arglnx/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/AndroidManifest.xml:26:22-94
-22    <!-- <uses-sdk android:minSdkVersion="14"/> -->
-23    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-23-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:25:5-79
-23-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:25:22-76
-24    <uses-permission android:name="android.permission.INTERNET" />
-24-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:26:5-67
-24-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:26:22-64
-25
-26    <application
-26-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:7:5-24:19
-27        android:allowBackup="true"
-27-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:8:9-35
-28        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
-28-->[androidx.core:core:1.13.1] /home/arglnx/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/AndroidManifest.xml:28:18-86
-29        android:debuggable="true"
-30        android:extractNativeLibs="false"
-31        android:icon="@drawable/ic_launcher"
-31-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:9:9-45
-32        android:label="@string/app_name"
-32-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:10:9-41
-33        android:supportsRtl="true"
-33-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:11:9-35
-34        android:theme="@style/Theme.EyeMotion" >
-34-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:12:9-47
-35        <activity
-35-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:14:9-23:20
-36            android:name="com.eyemotion.apk.MainActivity"
-36-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:15:13-41
-37            android:configChanges="orientation|screenSize|keyboardHidden"
-37-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:18:13-74
-38            android:exported="true"
-38-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:16:13-36
-39            android:screenOrientation="portrait" >
-39-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:17:13-49
-40            <intent-filter>
-40-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:19:13-22:29
-41                <action android:name="android.intent.action.MAIN" />
-41-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:20:17-69
-41-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:20:25-66
-42
-43                <category android:name="android.intent.category.LAUNCHER" />
-43-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:21:17-77
-43-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:21:27-74
-44            </intent-filter>
-45        </activity>
-46
-47        <service
-47-->[androidx.camera:camera-camera2:1.3.4] /home/arglnx/.gradle/caches/transforms-4/40d3e7b14b154e25a43080dab422f582/transformed/camera-camera2-1.3.4/AndroidManifest.xml:24:9-33:19
-48            android:name="androidx.camera.core.impl.MetadataHolderService"
-48-->[androidx.camera:camera-camera2:1.3.4] /home/arglnx/.gradle/caches/transforms-4/40d3e7b14b154e25a43080dab422f582/transformed/camera-camera2-1.3.4/AndroidManifest.xml:25:13-75
-49            android:enabled="false"
-49-->[androidx.camera:camera-camera2:1.3.4] /home/arglnx/.gradle/caches/transforms-4/40d3e7b14b154e25a43080dab422f582/transformed/camera-camera2-1.3.4/AndroidManifest.xml:26:13-36
-50            android:exported="false" >
-50-->[androidx.camera:camera-camera2:1.3.4] /home/arglnx/.gradle/caches/transforms-4/40d3e7b14b154e25a43080dab422f582/transformed/camera-camera2-1.3.4/AndroidManifest.xml:27:13-37
-51            <meta-data
-51-->[androidx.camera:camera-camera2:1.3.4] /home/arglnx/.gradle/caches/transforms-4/40d3e7b14b154e25a43080dab422f582/transformed/camera-camera2-1.3.4/AndroidManifest.xml:30:13-32:89
-52                android:name="androidx.camera.core.impl.MetadataHolderService.DEFAULT_CONFIG_PROVIDER"
-52-->[androidx.camera:camera-camera2:1.3.4] /home/arglnx/.gradle/caches/transforms-4/40d3e7b14b154e25a43080dab422f582/transformed/camera-camera2-1.3.4/AndroidManifest.xml:31:17-103
-53                android:value="androidx.camera.camera2.Camera2Config$DefaultProvider" />
-53-->[androidx.camera:camera-camera2:1.3.4] /home/arglnx/.gradle/caches/transforms-4/40d3e7b14b154e25a43080dab422f582/transformed/camera-camera2-1.3.4/AndroidManifest.xml:32:17-86
-54        </service>
-55
-56        <provider
-56-->[androidx.emoji2:emoji2:1.3.0] /home/arglnx/.gradle/caches/transforms-4/192474c036ec43764acdf6f3e34ae042/transformed/emoji2-1.3.0/AndroidManifest.xml:24:9-32:20
-57            android:name="androidx.startup.InitializationProvider"
-57-->[androidx.emoji2:emoji2:1.3.0] /home/arglnx/.gradle/caches/transforms-4/192474c036ec43764acdf6f3e34ae042/transformed/emoji2-1.3.0/AndroidManifest.xml:25:13-67
-58            android:authorities="com.eyemotion.apk.androidx-startup"
-58-->[androidx.emoji2:emoji2:1.3.0] /home/arglnx/.gradle/caches/transforms-4/192474c036ec43764acdf6f3e34ae042/transformed/emoji2-1.3.0/AndroidManifest.xml:26:13-68
-59            android:exported="false" >
-59-->[androidx.emoji2:emoji2:1.3.0] /home/arglnx/.gradle/caches/transforms-4/192474c036ec43764acdf6f3e34ae042/transformed/emoji2-1.3.0/AndroidManifest.xml:27:13-37
-60            <meta-data
-60-->[androidx.emoji2:emoji2:1.3.0] /home/arglnx/.gradle/caches/transforms-4/192474c036ec43764acdf6f3e34ae042/transformed/emoji2-1.3.0/AndroidManifest.xml:29:13-31:52
-61                android:name="androidx.emoji2.text.EmojiCompatInitializer"
-61-->[androidx.emoji2:emoji2:1.3.0] /home/arglnx/.gradle/caches/transforms-4/192474c036ec43764acdf6f3e34ae042/transformed/emoji2-1.3.0/AndroidManifest.xml:30:17-75
-62                android:value="androidx.startup" />
-62-->[androidx.emoji2:emoji2:1.3.0] /home/arglnx/.gradle/caches/transforms-4/192474c036ec43764acdf6f3e34ae042/transformed/emoji2-1.3.0/AndroidManifest.xml:31:17-49
-63            <meta-data
-63-->[androidx.lifecycle:lifecycle-process:2.6.2] /home/arglnx/.gradle/caches/transforms-4/44d9374c2fc79a1ce870385ec114cea5/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:29:13-31:52
-64                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
-64-->[androidx.lifecycle:lifecycle-process:2.6.2] /home/arglnx/.gradle/caches/transforms-4/44d9374c2fc79a1ce870385ec114cea5/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:30:17-78
-65                android:value="androidx.startup" />
-65-->[androidx.lifecycle:lifecycle-process:2.6.2] /home/arglnx/.gradle/caches/transforms-4/44d9374c2fc79a1ce870385ec114cea5/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:31:17-49
-66            <meta-data
-66-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:29:13-31:52
-67                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
-67-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:30:17-85
-68                android:value="androidx.startup" />
-68-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:31:17-49
-69        </provider>
-70
-71        <receiver
-71-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:34:9-52:20
-72            android:name="androidx.profileinstaller.ProfileInstallReceiver"
-72-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:35:13-76
-73            android:directBootAware="false"
-73-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:36:13-44
-74            android:enabled="true"
-74-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:37:13-35
-75            android:exported="true"
-75-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:38:13-36
-76            android:permission="android.permission.DUMP" >
-76-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:39:13-57
-77            <intent-filter>
-77-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:40:13-42:29
-78                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
-78-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:41:17-91
-78-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:41:25-88
-79            </intent-filter>
-80            <intent-filter>
-80-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:43:13-45:29
-81                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
-81-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:44:17-85
-81-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:44:25-82
-82            </intent-filter>
-83            <intent-filter>
-83-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:46:13-48:29
-84                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
-84-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:47:17-88
-84-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:47:25-85
-85            </intent-filter>
-86            <intent-filter>
-86-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:49:13-51:29
-87                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
-87-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:50:17-95
-87-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:50:25-92
-88            </intent-filter>
-89        </receiver>
-90
-91        <service
-91-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:29:9-35:19
-92            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
-92-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:30:13-103
-93            android:exported="false" >
-93-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:31:13-37
-94            <meta-data
-94-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:32:13-34:39
-95                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
-95-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:33:17-94
-96                android:value="cct" />
-96-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:34:17-36
-97        </service>
-98        <service
-98-->[com.google.android.datatransport:transport-runtime:3.1.0] /home/arglnx/.gradle/caches/transforms-4/b3ee7668903867e36ab07a375b87ae00/transformed/transport-runtime-3.1.0/AndroidManifest.xml:26:9-30:19
-99            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
-99-->[com.google.android.datatransport:transport-runtime:3.1.0] /home/arglnx/.gradle/caches/transforms-4/b3ee7668903867e36ab07a375b87ae00/transformed/transport-runtime-3.1.0/AndroidManifest.xml:27:13-117
-100            android:exported="false"
-100-->[com.google.android.datatransport:transport-runtime:3.1.0] /home/arglnx/.gradle/caches/transforms-4/b3ee7668903867e36ab07a375b87ae00/transformed/transport-runtime-3.1.0/AndroidManifest.xml:28:13-37
-101            android:permission="android.permission.BIND_JOB_SERVICE" >
-101-->[com.google.android.datatransport:transport-runtime:3.1.0] /home/arglnx/.gradle/caches/transforms-4/b3ee7668903867e36ab07a375b87ae00/transformed/transport-runtime-3.1.0/AndroidManifest.xml:29:13-69
-102        </service>
-103
-104        <receiver
-104-->[com.google.android.datatransport:transport-runtime:3.1.0] /home/arglnx/.gradle/caches/transforms-4/b3ee7668903867e36ab07a375b87ae00/transformed/transport-runtime-3.1.0/AndroidManifest.xml:32:9-34:40
-105            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
-105-->[com.google.android.datatransport:transport-runtime:3.1.0] /home/arglnx/.gradle/caches/transforms-4/b3ee7668903867e36ab07a375b87ae00/transformed/transport-runtime-3.1.0/AndroidManifest.xml:33:13-132
-106            android:exported="false" />
-106-->[com.google.android.datatransport:transport-runtime:3.1.0] /home/arglnx/.gradle/caches/transforms-4/b3ee7668903867e36ab07a375b87ae00/transformed/transport-runtime-3.1.0/AndroidManifest.xml:34:13-37
-107    </application>
-108
-109</manifest>
+12    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+12-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:5:5-83
+12-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:5:22-80
+13
+14    <uses-feature
+14-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:6:5-89
+15        android:name="android.hardware.camera.any"
+15-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:6:19-61
+16        android:required="false" />
+16-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:6:62-86
+17
+18    <permission
+18-->[androidx.core:core:1.13.1] /home/arglnx/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/AndroidManifest.xml:22:5-24:47
+19        android:name="com.eyemotion.apk.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+19-->[androidx.core:core:1.13.1] /home/arglnx/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/AndroidManifest.xml:23:9-81
+20        android:protectionLevel="signature" />
+20-->[androidx.core:core:1.13.1] /home/arglnx/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/AndroidManifest.xml:24:9-44
+21
+22    <uses-permission android:name="com.eyemotion.apk.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" /> <!-- Although the *SdkVersion is captured in gradle build files, this is required for non gradle builds -->
+22-->[androidx.core:core:1.13.1] /home/arglnx/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/AndroidManifest.xml:26:5-97
+22-->[androidx.core:core:1.13.1] /home/arglnx/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/AndroidManifest.xml:26:22-94
+23    <!-- <uses-sdk android:minSdkVersion="14"/> -->
+24    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+24-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:25:5-79
+24-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:25:22-76
+25    <uses-permission android:name="android.permission.INTERNET" />
+25-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:26:5-67
+25-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:26:22-64
+26
+27    <application
+27-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:8:5-41:19
+28        android:allowBackup="true"
+28-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:9:9-35
+29        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+29-->[androidx.core:core:1.13.1] /home/arglnx/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/AndroidManifest.xml:28:18-86
+30        android:debuggable="true"
+31        android:extractNativeLibs="false"
+32        android:icon="@drawable/ic_launcher"
+32-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:10:9-45
+33        android:label="@string/app_name"
+33-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:11:9-41
+34        android:supportsRtl="true"
+34-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:12:9-35
+35        android:theme="@style/Theme.EyeMotion" >
+35-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:13:9-47
+36        <activity
+36-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:15:9-24:20
+37            android:name="com.eyemotion.apk.MainActivity"
+37-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:16:13-41
+38            android:configChanges="orientation|screenSize|keyboardHidden"
+38-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:19:13-74
+39            android:exported="true"
+39-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:17:13-36
+40            android:screenOrientation="portrait" >
+40-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:18:13-49
+41            <intent-filter>
+41-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:20:13-23:29
+42                <action android:name="android.intent.action.MAIN" />
+42-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:21:17-69
+42-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:21:25-66
+43
+44                <category android:name="android.intent.category.LAUNCHER" />
+44-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:22:17-77
+44-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:22:27-74
+45            </intent-filter>
+46        </activity>
+47        <activity
+47-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:26:9-30:77
+48            android:name="com.eyemotion.apk.MinigamesActivity"
+48-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:27:13-46
+49            android:configChanges="orientation|screenSize|keyboardHidden"
+49-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:30:13-74
+50            android:exported="false"
+50-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:28:13-37
+51            android:screenOrientation="portrait" />
+51-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:29:13-49
+52
+53        <provider
+54            android:name="androidx.core.content.FileProvider"
+54-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:33:13-62
+55            android:authorities="com.eyemotion.apk.fileprovider"
+55-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:34:13-64
+56            android:exported="false"
+56-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:35:13-37
+57            android:grantUriPermissions="true" >
+57-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:36:13-47
+58            <meta-data
+58-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:37:13-39:54
+59                android:name="android.support.FILE_PROVIDER_PATHS"
+59-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:38:17-67
+60                android:resource="@xml/file_paths" />
+60-->/home/arglnx/Documentos/Arquitectura_de_Computadores/project/apk/app/src/main/AndroidManifest.xml:39:17-51
+61        </provider>
+62
+63        <service
+63-->[androidx.camera:camera-camera2:1.3.4] /home/arglnx/.gradle/caches/transforms-4/40d3e7b14b154e25a43080dab422f582/transformed/camera-camera2-1.3.4/AndroidManifest.xml:24:9-33:19
+64            android:name="androidx.camera.core.impl.MetadataHolderService"
+64-->[androidx.camera:camera-camera2:1.3.4] /home/arglnx/.gradle/caches/transforms-4/40d3e7b14b154e25a43080dab422f582/transformed/camera-camera2-1.3.4/AndroidManifest.xml:25:13-75
+65            android:enabled="false"
+65-->[androidx.camera:camera-camera2:1.3.4] /home/arglnx/.gradle/caches/transforms-4/40d3e7b14b154e25a43080dab422f582/transformed/camera-camera2-1.3.4/AndroidManifest.xml:26:13-36
+66            android:exported="false" >
+66-->[androidx.camera:camera-camera2:1.3.4] /home/arglnx/.gradle/caches/transforms-4/40d3e7b14b154e25a43080dab422f582/transformed/camera-camera2-1.3.4/AndroidManifest.xml:27:13-37
+67            <meta-data
+67-->[androidx.camera:camera-camera2:1.3.4] /home/arglnx/.gradle/caches/transforms-4/40d3e7b14b154e25a43080dab422f582/transformed/camera-camera2-1.3.4/AndroidManifest.xml:30:13-32:89
+68                android:name="androidx.camera.core.impl.MetadataHolderService.DEFAULT_CONFIG_PROVIDER"
+68-->[androidx.camera:camera-camera2:1.3.4] /home/arglnx/.gradle/caches/transforms-4/40d3e7b14b154e25a43080dab422f582/transformed/camera-camera2-1.3.4/AndroidManifest.xml:31:17-103
+69                android:value="androidx.camera.camera2.Camera2Config$DefaultProvider" />
+69-->[androidx.camera:camera-camera2:1.3.4] /home/arglnx/.gradle/caches/transforms-4/40d3e7b14b154e25a43080dab422f582/transformed/camera-camera2-1.3.4/AndroidManifest.xml:32:17-86
+70        </service>
+71
+72        <provider
+72-->[androidx.emoji2:emoji2:1.3.0] /home/arglnx/.gradle/caches/transforms-4/192474c036ec43764acdf6f3e34ae042/transformed/emoji2-1.3.0/AndroidManifest.xml:24:9-32:20
+73            android:name="androidx.startup.InitializationProvider"
+73-->[androidx.emoji2:emoji2:1.3.0] /home/arglnx/.gradle/caches/transforms-4/192474c036ec43764acdf6f3e34ae042/transformed/emoji2-1.3.0/AndroidManifest.xml:25:13-67
+74            android:authorities="com.eyemotion.apk.androidx-startup"
+74-->[androidx.emoji2:emoji2:1.3.0] /home/arglnx/.gradle/caches/transforms-4/192474c036ec43764acdf6f3e34ae042/transformed/emoji2-1.3.0/AndroidManifest.xml:26:13-68
+75            android:exported="false" >
+75-->[androidx.emoji2:emoji2:1.3.0] /home/arglnx/.gradle/caches/transforms-4/192474c036ec43764acdf6f3e34ae042/transformed/emoji2-1.3.0/AndroidManifest.xml:27:13-37
+76            <meta-data
+76-->[androidx.emoji2:emoji2:1.3.0] /home/arglnx/.gradle/caches/transforms-4/192474c036ec43764acdf6f3e34ae042/transformed/emoji2-1.3.0/AndroidManifest.xml:29:13-31:52
+77                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+77-->[androidx.emoji2:emoji2:1.3.0] /home/arglnx/.gradle/caches/transforms-4/192474c036ec43764acdf6f3e34ae042/transformed/emoji2-1.3.0/AndroidManifest.xml:30:17-75
+78                android:value="androidx.startup" />
+78-->[androidx.emoji2:emoji2:1.3.0] /home/arglnx/.gradle/caches/transforms-4/192474c036ec43764acdf6f3e34ae042/transformed/emoji2-1.3.0/AndroidManifest.xml:31:17-49
+79            <meta-data
+79-->[androidx.lifecycle:lifecycle-process:2.6.2] /home/arglnx/.gradle/caches/transforms-4/44d9374c2fc79a1ce870385ec114cea5/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:29:13-31:52
+80                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+80-->[androidx.lifecycle:lifecycle-process:2.6.2] /home/arglnx/.gradle/caches/transforms-4/44d9374c2fc79a1ce870385ec114cea5/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:30:17-78
+81                android:value="androidx.startup" />
+81-->[androidx.lifecycle:lifecycle-process:2.6.2] /home/arglnx/.gradle/caches/transforms-4/44d9374c2fc79a1ce870385ec114cea5/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:31:17-49
+82            <meta-data
+82-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:29:13-31:52
+83                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+83-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:30:17-85
+84                android:value="androidx.startup" />
+84-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:31:17-49
+85        </provider>
+86
+87        <receiver
+87-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:34:9-52:20
+88            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+88-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:35:13-76
+89            android:directBootAware="false"
+89-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:36:13-44
+90            android:enabled="true"
+90-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:37:13-35
+91            android:exported="true"
+91-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:38:13-36
+92            android:permission="android.permission.DUMP" >
+92-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:39:13-57
+93            <intent-filter>
+93-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:40:13-42:29
+94                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+94-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:41:17-91
+94-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:41:25-88
+95            </intent-filter>
+96            <intent-filter>
+96-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:43:13-45:29
+97                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+97-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:44:17-85
+97-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:44:25-82
+98            </intent-filter>
+99            <intent-filter>
+99-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:46:13-48:29
+100                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+100-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:47:17-88
+100-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:47:25-85
+101            </intent-filter>
+102            <intent-filter>
+102-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:49:13-51:29
+103                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+103-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:50:17-95
+103-->[androidx.profileinstaller:profileinstaller:1.3.1] /home/arglnx/.gradle/caches/transforms-4/4e16cc280eaa0a1f5277c41379c36ea2/transformed/profileinstaller-1.3.1/AndroidManifest.xml:50:25-92
+104            </intent-filter>
+105        </receiver>
+106
+107        <service
+107-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:29:9-35:19
+108            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+108-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:30:13-103
+109            android:exported="false" >
+109-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:31:13-37
+110            <meta-data
+110-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:32:13-34:39
+111                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+111-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:33:17-94
+112                android:value="cct" />
+112-->[com.google.android.datatransport:transport-backend-cct:3.1.0] /home/arglnx/.gradle/caches/transforms-4/9aaada280621a4a755690f05e005258b/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:34:17-36
+113        </service>
+114        <service
+114-->[com.google.android.datatransport:transport-runtime:3.1.0] /home/arglnx/.gradle/caches/transforms-4/b3ee7668903867e36ab07a375b87ae00/transformed/transport-runtime-3.1.0/AndroidManifest.xml:26:9-30:19
+115            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+115-->[com.google.android.datatransport:transport-runtime:3.1.0] /home/arglnx/.gradle/caches/transforms-4/b3ee7668903867e36ab07a375b87ae00/transformed/transport-runtime-3.1.0/AndroidManifest.xml:27:13-117
+116            android:exported="false"
+116-->[com.google.android.datatransport:transport-runtime:3.1.0] /home/arglnx/.gradle/caches/transforms-4/b3ee7668903867e36ab07a375b87ae00/transformed/transport-runtime-3.1.0/AndroidManifest.xml:28:13-37
+117            android:permission="android.permission.BIND_JOB_SERVICE" >
+117-->[com.google.android.datatransport:transport-runtime:3.1.0] /home/arglnx/.gradle/caches/transforms-4/b3ee7668903867e36ab07a375b87ae00/transformed/transport-runtime-3.1.0/AndroidManifest.xml:29:13-69
+118        </service>
+119
+120        <receiver
+120-->[com.google.android.datatransport:transport-runtime:3.1.0] /home/arglnx/.gradle/caches/transforms-4/b3ee7668903867e36ab07a375b87ae00/transformed/transport-runtime-3.1.0/AndroidManifest.xml:32:9-34:40
+121            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+121-->[com.google.android.datatransport:transport-runtime:3.1.0] /home/arglnx/.gradle/caches/transforms-4/b3ee7668903867e36ab07a375b87ae00/transformed/transport-runtime-3.1.0/AndroidManifest.xml:33:13-132
+122            android:exported="false" />
+122-->[com.google.android.datatransport:transport-runtime:3.1.0] /home/arglnx/.gradle/caches/transforms-4/b3ee7668903867e36ab07a375b87ae00/transformed/transport-runtime-3.1.0/AndroidManifest.xml:34:13-37
+123    </application>
+124
+125</manifest>
