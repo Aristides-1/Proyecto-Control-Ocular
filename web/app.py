@@ -16,8 +16,9 @@ import streamlit as st
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-if ROOT in sys.path:
-    sys.path.remove(ROOT)
+for _entry in ("", ROOT, os.getcwd()):
+    while _entry in sys.path:
+        sys.path.remove(_entry)
 
 LAYOUTS = ["2x2", "2x4", "3x3"]
 
