@@ -1,11 +1,12 @@
 """Demo web (Streamlit) del control ocular con eyeGestures v4.
 
-Captura una foto con la webcam del navegador, estima el punto de mirada
-y lo dibuja sobre una grilla de zonas con dwell (permanencia).
-No mueve el cursor real: es una demo visual pensada para desplegarse
-en Streamlit Cloud sin tocar la app de escritorio.
+Usa WebRTC para recibir el video continuo de la webcam del navegador,
+calibra y hace seguimiento de la mirada cuadro a cuadro (equivalente a
+la app de escritorio), dibujando el punto de mirada sobre una grilla de
+zonas con dwell. No mueve el cursor real: es una demo visual.
 """
 
+import functools
 import importlib.util
 import os
 import sys
@@ -13,9 +14,11 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
+import av
 import cv2
 import numpy as np
 import streamlit as st
+from streamlit_webrtc import VideoProcessorBase, webrtc_streamer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -30,16 +33,9 @@ FACE_MODEL_URL = (
     "face_landmarker/float16/1/face_landmarker.task"
 )
 
-
-def _ensure_face_model():
-    cache_dir = Path(tempfile.gettempdir()) / "eyegestures"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    model_path = cache_dir / "face_landmarker.task"
-    if not model_path.exists():
-        urllib.request.urlretrieve(FACE_MODEL_URL, model_path)
-    os.environ["EYEGESTURES_FACE_LANDMARKER_MODEL"] = str(model_path)
-    return model_path
-
+RTC_CONFIGURATION = {
+    "iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]
+}
 
 
 def _load_gaze_zones():
@@ -55,13 +51,31 @@ gz = _load_gaze_zones()
 from eyeGestures import EyeGestures_v4
 
 
-def _decode(uploaded):
-    data = np.asarray(bytearray(uploaded.getvalue()), dtype=np.uint8)
-    return cv2.imdecode(data, cv2.IMREAD_COLOR)
+def _ensure_face_model():
+    cache_dir = Path(tempfile.gettempdir()) / "eyegestures"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    model_path = cache_dir / "face_landmarker.task"
+    if not model_path.exists():
+        urllib.request.urlretrieve(FACE_MODEL_URL, model_path)
+    os.environ["EYEGESTURES_FACE_LANDMARKER_MODEL"] = str(model_path)
+    return model_path
 
 
 def _bgr(color):
     return (int(color[2]), int(color[1]), int(color[0]))
+
+
+def _draw_text(frame, text, color, y=50):
+    cv2.putText(
+        frame,
+        text,
+        (20, y),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.9,
+        color,
+        2,
+        cv2.LINE_AA,
+    )
 
 
 def _draw_zones(frame, zones, current, progress):
@@ -97,21 +111,12 @@ def _draw_zones(frame, zones, current, progress):
 
 def _draw_calibration(frame, calib_point):
     out = frame.copy()
+    _draw_text(out, "Calibrando: mira el punto rojo", (0, 0, 255))
     if calib_point is None:
         return out
     cx, cy = int(calib_point[0]), int(calib_point[1])
     cv2.circle(out, (cx, cy), 30, (0, 0, 255), 4)
     cv2.circle(out, (cx, cy), 6, (0, 0, 255), -1)
-    cv2.putText(
-        out,
-        "Calibrando: mira el punto rojo",
-        (20, 50),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        1.0,
-        (0, 0, 255),
-        2,
-        cv2.LINE_AA,
-    )
     return out
 
 
@@ -123,13 +128,63 @@ def _draw_gaze(frame, point):
     return out
 
 
+class GazeProcessor(VideoProcessorBase):
+    def __init__(self, layout, dwell):
+        self.layout = layout
+        self.dwell = dwell
+        self.gestures = None
+        self.zones = None
+        self.dweller = None
+        self.error = None
+
+    def _ensure_engine(self, width, height):
+        if self.error is not None:
+            return False
+        try:
+            if self.gestures is None:
+                _ensure_face_model()
+                self.gestures = EyeGestures_v4()
+            if self.zones is None or (self.zones.screen_w, self.zones.screen_h) != (width, height):
+                self.zones = gz.GazeZones(
+                    width, height, layout=self.layout, dwell_seconds=self.dwell
+                )
+                self.dweller = gz.DwellTracker(self.zones, self.dwell)
+        except Exception as exc:
+            self.error = str(exc)
+            return False
+        return True
+
+    def recv(self, frame):
+        img = frame.to_ndarray(format="bgr24")
+        height, width = img.shape[:2]
+
+        if not self._ensure_engine(width, height):
+            out = img.copy()
+            _draw_text(out, f"Error: {self.error}", (0, 0, 255))
+            return av.VideoFrame.from_ndarray(out, format="bgr24")
+
+        point, is_calibrating, calib_point = self.gestures.step(img, width, height)
+
+        if is_calibrating:
+            out = _draw_calibration(img, calib_point)
+        elif point is None:
+            out = img.copy()
+            _draw_text(out, "No se detecta rostro", (0, 0, 255))
+        else:
+            zone, progress, _ = self.dweller.update(float(point[0]), float(point[1]))
+            out = _draw_zones(img, self.zones, zone, progress)
+            out = _draw_gaze(out, point)
+
+        return av.VideoFrame.from_ndarray(out, format="bgr24")
+
+
 def main():
     st.set_page_config(page_title="Control ocular - Demo", layout="wide")
     st.title("Demo de control ocular")
     st.caption(
-        "Toma una foto con la webcam del navegador. La demo estima tu punto "
-        "de mirada y lo ubica en una grilla de zonas con dwell. No mueve el "
-        "cursor real de tu PC."
+        "Seguimiento continuo con la webcam del navegador. Al conectar, mira "
+        "el punto rojo para calibrar; luego tu mirada se dibuja en tiempo real "
+        "sobre la grilla de zonas."
     )
 
     with st.sidebar:
@@ -137,77 +192,22 @@ def main():
         layout = st.selectbox("Zonas", LAYOUTS, index=0)
         dwell = st.slider("Dwell (segundos)", 0.3, 3.0, 1.0, 0.1)
         if st.button("Reiniciar calibracion"):
-            for key in ("gestures", "dweller", "dwell_key"):
-                st.session_state.pop(key, None)
-            st.rerun()
+            st.session_state["reset_count"] = st.session_state.get("reset_count", 0) + 1
+        st.caption("Cambiar zonas o dwell reinicia el video y la calibracion.")
 
-    photo = st.camera_input("Captura tu rostro mirando al centro de la pantalla")
+    reset_count = st.session_state.get("reset_count", 0)
 
-    if photo is None:
-        st.info("Aun no hay captura. Pulsa el boton de la camara para empezar.")
-        return
-
-    frame = _decode(photo)
-    if frame is None:
-        st.error("No se pudo decodificar la imagen de la camara.")
-        return
-
-    height, width = frame.shape[:2]
-    zones = gz.GazeZones(width, height, layout=layout, dwell_seconds=dwell)
-
-    dwell_key = (layout, width, height, dwell)
-    if st.session_state.get("dwell_key") != dwell_key:
-        st.session_state.dweller = gz.DwellTracker(zones, dwell)
-        st.session_state.dwell_key = dwell_key
-
-    if "gestures" not in st.session_state:
-        try:
-            _ensure_face_model()
-            st.session_state.gestures = EyeGestures_v4()
-        except Exception as exc:
-            st.error(f"No se pudo inicializar eyeGestures: {exc}")
-            return
-
-    gestures = st.session_state.gestures
-    dweller = st.session_state.dweller
-
-    point, is_calibrating, calib_point = gestures.step(frame, width, height)
-
-    zone = None
-    progress = 0.0
-    if point is not None and not is_calibrating:
-        zone, progress, _ = dweller.update(float(point[0]), float(point[1]))
-
-    col_img, col_data = st.columns([2, 1])
-
-    with col_data:
-        if is_calibrating:
-            st.warning("Calibrando. Mira el punto rojo de la imagen y vuelve a capturar.")
-        elif point is None:
-            st.error("No se detecta rostro o el motor aun no esta listo. Reintenta.")
-        else:
-            st.metric("Zona activa", "-" if zone is None else f"Z{zone + 1}")
-            st.progress(min(max(progress, 0.0), 1.0), text=f"Dwell: {progress * 100:.0f}%")
-            st.write(f"Punto de mirada: ({float(point[0]):.0f}, {float(point[1]):.0f}) px")
-
-    if is_calibrating:
-        annotated = _draw_calibration(frame, calib_point)
-    elif point is None:
-        annotated = frame
-    else:
-        annotated = _draw_zones(frame, zones, zone, progress)
-        annotated = _draw_gaze(annotated, point)
-
-    with col_img:
-        st.image(
-            cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB),
-            caption="Vista procesada",
-            width="stretch",
-        )
+    webrtc_streamer(
+        key=f"gaze-{layout}-{dwell}-{reset_count}",
+        video_processor_factory=functools.partial(GazeProcessor, layout, dwell),
+        rtc_configuration=RTC_CONFIGURATION,
+        media_stream_constraints={"video": True, "audio": False},
+        async_processing=True,
+    )
 
     st.caption(
-        "Este demo usa capturas puntuales. Para seguimiento continuo usa la "
-        "app de escritorio (main.py)."
+        "El procesamiento corre en el servidor de Streamlit. Para mover el "
+        "cursor real de tu PC usa la app de escritorio (main.py)."
     )
 
 
