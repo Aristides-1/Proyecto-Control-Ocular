@@ -10,6 +10,7 @@ No mueve el cursor real: es una demo visual.
 import functools
 import importlib.util
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -18,7 +19,6 @@ from pathlib import Path
 
 import av
 import cv2
-import numpy as np
 import streamlit as st
 from streamlit_webrtc import VideoProcessorBase, webrtc_streamer
 
@@ -36,6 +36,8 @@ FACE_MODEL_URL = (
     "https://storage.googleapis.com/mediapipe-models/face_landmarker/"
     "face_landmarker/float16/1/face_landmarker.task"
 )
+
+MODEL_MIN_BYTES = 100_000
 
 
 def _load_module(name, filename):
@@ -59,8 +61,21 @@ def _ensure_face_model():
     cache_dir = Path(tempfile.gettempdir()) / "eyegestures"
     cache_dir.mkdir(parents=True, exist_ok=True)
     model_path = cache_dir / "face_landmarker.task"
-    if not model_path.exists():
-        urllib.request.urlretrieve(FACE_MODEL_URL, model_path)
+    try:
+        size = model_path.stat().st_size
+    except OSError:
+        size = 0
+    if size < MODEL_MIN_BYTES:
+        tmp_path = cache_dir / f"face_landmarker-{os.getpid()}-{time.monotonic_ns()}.tmp"
+        try:
+            with urllib.request.urlopen(FACE_MODEL_URL, timeout=30) as response:
+                with open(tmp_path, "wb") as handle:
+                    shutil.copyfileobj(response, handle)
+            if tmp_path.stat().st_size < MODEL_MIN_BYTES:
+                raise RuntimeError("La descarga del modelo quedo incompleta")
+            os.replace(tmp_path, model_path)
+        finally:
+            tmp_path.unlink(missing_ok=True)
     os.environ["EYEGESTURES_FACE_LANDMARKER_MODEL"] = str(model_path)
     return model_path
 
@@ -80,10 +95,11 @@ def _draw_text(frame, text, color, y=50):
 
 def _draw_calibration(frame, calib_point, progress=None, hint=None):
     out = frame.copy()
-    _draw_text(out, hint or "Calibrando: mira el punto rojo", (0, 0, 255))
+    accent = (219, 152, 52)
+    _draw_text(out, hint or "Calibrando: mira el circulo azul", accent)
     if progress is not None:
-        _draw_text(out, f"Calibrando... {progress * 100:.0f}%", (0, 0, 255), y=85)
-        cv2.rectangle(out, (20, 100), (20 + int(300 * progress), 110), (0, 0, 255), -1)
+        _draw_text(out, f"Calibrando... {progress * 100:.0f}%", accent, y=85)
+        cv2.rectangle(out, (20, 100), (20 + int(300 * progress), 110), accent, -1)
     if calib_point is None:
         return out
     cx, cy = int(calib_point[0]), int(calib_point[1])
@@ -95,11 +111,11 @@ def _draw_calibration(frame, calib_point, progress=None, hint=None):
             -90,
             0,
             int(360 * min(1.0, max(0.0, progress))),
-            (0, 255, 0),
+            accent,
             4,
         )
-    cv2.circle(out, (cx, cy), 30, (0, 0, 255), 4)
-    cv2.circle(out, (cx, cy), 6, (0, 0, 255), -1)
+    cv2.circle(out, (cx, cy), 30, accent, 4)
+    cv2.circle(out, (cx, cy), 6, (245, 240, 235), -1)
     return out
 
 
@@ -110,6 +126,7 @@ class GazeProcessor(VideoProcessorBase):
         self.nose = None
         self.arcade = None
         self.calibrated = False
+        self.request_menu = False
         self.error = None
 
     def _ensure_engine(self, width, height):
@@ -131,6 +148,45 @@ class GazeProcessor(VideoProcessorBase):
             return False
         return True
 
+    def on_ended(self, track):
+        if self.nose is not None:
+            self.nose.close()
+            self.nose = None
+            self.calibrated = False
+
+    def __del__(self):
+        try:
+            if self.nose is not None:
+                self.nose.close()
+        except Exception:
+            pass
+
+    def _process(self, img, width, height):
+        if self.mode == "nariz":
+            point, calibrating, calib_point, progress, face = self.nose.read(
+                img, width, height
+            )
+            if face and not calibrating and point is None and progress is not None and progress >= 1.0:
+                calibrating = True
+            hint = nose.CALIBRATION_HINT
+        else:
+            point, calibrating, calib_point = self.gestures.step(img, width, height)
+            progress, hint = None, None
+
+        if calibrating:
+            return _draw_calibration(img, calib_point, progress, hint)
+        if point is None:
+            out = img.copy()
+            _draw_text(out, "No se detecta rostro", (0, 0, 255))
+            return out
+        if not self.calibrated:
+            self.calibrated = True
+            self.arcade.reset_state()
+        gaze_point = (float(point[0]), float(point[1]))
+        now = time.monotonic()
+        self.arcade.step(gaze_point, now)
+        return self.arcade.draw(img, gaze_point, now)
+
     def recv(self, frame):
         img = frame.to_ndarray(format="bgr24")
         height, width = img.shape[:2]
@@ -140,30 +196,14 @@ class GazeProcessor(VideoProcessorBase):
             _draw_text(out, f"Error: {self.error}", (0, 0, 255))
             return av.VideoFrame.from_ndarray(out, format="bgr24")
 
-        if self.mode == "nariz":
-            point, calibrating, calib_point, progress, face = self.nose.read(
-                img, width, height
-            )
-            if face and not calibrating and point is None and progress == 1.0:
-                calibrating = True
-            hint = nose.CALIBRATION_HINT
-        else:
-            point, calibrating, calib_point = self.gestures.step(img, width, height)
-            progress, hint = None, None
-
-        if calibrating:
-            out = _draw_calibration(img, calib_point, progress, hint)
-        elif point is None:
-            out = img.copy()
-            _draw_text(out, "No se detecta rostro", (0, 0, 255))
-        else:
-            if not self.calibrated:
-                self.calibrated = True
+        try:
+            if self.request_menu:
+                self.request_menu = False
                 self.arcade.reset_state()
-            gaze_point = (float(point[0]), float(point[1]))
-            now = time.monotonic()
-            self.arcade.step(gaze_point, now)
-            out = self.arcade.draw(img, gaze_point, now)
+            out = self._process(img, width, height)
+        except Exception as exc:
+            out = img.copy()
+            _draw_text(out, f"Error de procesamiento: {type(exc).__name__}", (0, 0, 255))
 
         return av.VideoFrame.from_ndarray(out, format="bgr24")
 
@@ -192,20 +232,28 @@ def main():
                 "(centro, izquierda, derecha, arriba, abajo). ~10 s."
             )
         else:
-            st.caption("Calibracion de ojos: mira el punto rojo hasta que termine.")
+            st.caption("Calibracion de ojos: mira el circulo azul hasta que termine.")
         st.caption("Tras calibrar: menu de juegos, mira una tarjeta 1.5 s.")
         st.caption("Cambiar de modo reinicia el video y la calibracion.")
 
     mode = "nariz" if mode_label.startswith("Nariz") else "ojos"
     reset_count = st.session_state.get("reset_count", 0)
 
-    webrtc_streamer(
+    stream = webrtc_streamer(
         key=f"gaze-{mode}-{reset_count}",
         video_processor_factory=functools.partial(GazeProcessor, mode),
         rtc_configuration=RTC_CONFIGURATION,
         media_stream_constraints={"video": True, "audio": False},
         async_processing=True,
     )
+
+    with st.sidebar:
+        playing = getattr(stream.state, "playing", False)
+        if st.button("Volver al menu", disabled=not playing):
+            processor = stream.video_processor
+            if processor is not None:
+                processor.request_menu = True
+        st.caption("Vuelve al menu sin recalibrar (util en Topo o Atrapa).")
 
     st.caption(
         "El procesamiento corre en el servidor de Streamlit. Para mover el "

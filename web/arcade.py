@@ -8,6 +8,7 @@ la webcam), se inyecta un stub de pygame durante el import.
 import random
 import sys
 import types
+import unicodedata
 
 import cv2
 
@@ -22,6 +23,17 @@ GOLD = (241, 196, 15)
 CARD = [(52, 152, 219), (46, 204, 113), (241, 196, 15), (231, 76, 60)]
 
 FONT = cv2.FONT_HERSHEY_SIMPLEX
+
+_ASCII_MAP = str.maketrans({
+    "·": "-", "¡": "!", "¿": "?", "…": "...", "–": "-", "—": "-", "×": "x",
+})
+
+
+def _ascii(text):
+    """OpenCV Hershey solo dibuja ASCII: normaliza acentos y simbolos."""
+    text = str(text).translate(_ASCII_MAP)
+    text = unicodedata.normalize("NFKD", text)
+    return text.encode("ascii", "ignore").decode("ascii")
 
 
 def _stub_pygame():
@@ -69,6 +81,7 @@ def _bgr(rgb):
 
 
 def _text(img, text, org, color=FG, scale=0.8, thick=2, center=False):
+    text = _ascii(text)
     (tw, th), _ = cv2.getTextSize(text, FONT, scale, thick)
     x, y = org
     if center:
@@ -79,7 +92,7 @@ def _text(img, text, org, color=FG, scale=0.8, thick=2, center=False):
 
 
 def _wrap(text, max_width, scale=0.8, thick=2):
-    words, lines, line = str(text).split(), [], ""
+    words, lines, line = _ascii(text).split(), [], ""
     for word in words:
         probe = f"{line} {word}".strip()
         width = cv2.getTextSize(probe, FONT, scale, thick)[0][0]

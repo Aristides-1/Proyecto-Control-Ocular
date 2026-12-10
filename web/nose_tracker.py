@@ -52,6 +52,7 @@ def make_landmark_fn(model_path):
             return None
         return [(p.x, p.y) for p in result.face_landmarks[0]]
 
+    fn.landmarker = landmarker
     return fn
 
 
@@ -62,6 +63,16 @@ class NoseTracker:
         self._hist = deque(maxlen=max(1, int(smoothing)))
         self.mapping = None
         self.reset()
+
+    def close(self):
+        landmarker = getattr(self.landmark_fn, "landmarker", None)
+        if landmarker is None:
+            return
+        self.landmark_fn.landmarker = None
+        try:
+            landmarker.close()
+        except Exception:
+            pass
 
     def reset(self):
         self.calibrating = True
