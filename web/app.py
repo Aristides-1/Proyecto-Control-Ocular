@@ -38,15 +38,16 @@ RTC_CONFIGURATION = {
 }
 
 
-def _load_gaze_zones():
-    path = os.path.join(ROOT, "src", "gaze_zones.py")
-    spec = importlib.util.spec_from_file_location("gaze_zones", path)
+def _load_module(name, filename):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), filename)
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-gz = _load_gaze_zones()
+gz = _load_module("gaze_zones", os.path.join("..", "src", "gaze_zones.py"))
+nose = _load_module("nose_tracker", "nose_tracker.py")
 
 from eyeGestures import EyeGestures_v4
 
@@ -109,12 +110,26 @@ def _draw_zones(frame, zones, current, progress):
     return out
 
 
-def _draw_calibration(frame, calib_point):
+def _draw_calibration(frame, calib_point, progress=None, hint=None):
     out = frame.copy()
-    _draw_text(out, "Calibrando: mira el punto rojo", (0, 0, 255))
+    _draw_text(out, hint or "Calibrando: mira el punto rojo", (0, 0, 255))
+    if progress is not None:
+        _draw_text(out, f"Calibrando... {progress * 100:.0f}%", (0, 0, 255), y=85)
+        cv2.rectangle(out, (20, 100), (20 + int(300 * progress), 110), (0, 0, 255), -1)
     if calib_point is None:
         return out
     cx, cy = int(calib_point[0]), int(calib_point[1])
+    if progress is not None:
+        cv2.ellipse(
+            out,
+            (cx, cy),
+            (36, 36),
+            -90,
+            0,
+            int(360 * min(1.0, max(0.0, progress))),
+            (0, 255, 0),
+            4,
+        )
     cv2.circle(out, (cx, cy), 30, (0, 0, 255), 4)
     cv2.circle(out, (cx, cy), 6, (0, 0, 255), -1)
     return out
@@ -129,10 +144,12 @@ def _draw_gaze(frame, point):
 
 
 class GazeProcessor(VideoProcessorBase):
-    def __init__(self, layout, dwell):
+    def __init__(self, mode, layout, dwell):
+        self.mode = mode
         self.layout = layout
         self.dwell = dwell
         self.gestures = None
+        self.nose = None
         self.zones = None
         self.dweller = None
         self.error = None
@@ -141,8 +158,11 @@ class GazeProcessor(VideoProcessorBase):
         if self.error is not None:
             return False
         try:
-            if self.gestures is None:
-                _ensure_face_model()
+            model_path = _ensure_face_model()
+            if self.mode == "nariz":
+                if self.nose is None:
+                    self.nose = nose.NoseTracker(model_path)
+            elif self.gestures is None:
                 self.gestures = EyeGestures_v4()
             if self.zones is None or (self.zones.screen_w, self.zones.screen_h) != (width, height):
                 self.zones = gz.GazeZones(
@@ -154,6 +174,11 @@ class GazeProcessor(VideoProcessorBase):
             return False
         return True
 
+    def _draw_zone_frame(self, img, point):
+        zone, progress, _ = self.dweller.update(float(point[0]), float(point[1]))
+        out = _draw_zones(img, self.zones, zone, progress)
+        return _draw_gaze(out, point)
+
     def recv(self, frame):
         img = frame.to_ndarray(format="bgr24")
         height, width = img.shape[:2]
@@ -161,6 +186,21 @@ class GazeProcessor(VideoProcessorBase):
         if not self._ensure_engine(width, height):
             out = img.copy()
             _draw_text(out, f"Error: {self.error}", (0, 0, 255))
+            return av.VideoFrame.from_ndarray(out, format="bgr24")
+
+        if self.mode == "nariz":
+            point, calibrating, calib_point, progress, _face = self.nose.read(
+                img, width, height
+            )
+            if calibrating:
+                out = _draw_calibration(
+                    img, calib_point, progress, nose.CALIBRATION_HINT
+                )
+            elif point is None:
+                out = img.copy()
+                _draw_text(out, "No se detecta rostro", (0, 0, 255))
+            else:
+                out = self._draw_zone_frame(img, point)
             return av.VideoFrame.from_ndarray(out, format="bgr24")
 
         point, is_calibrating, calib_point = self.gestures.step(img, width, height)
@@ -171,9 +211,7 @@ class GazeProcessor(VideoProcessorBase):
             out = img.copy()
             _draw_text(out, "No se detecta rostro", (0, 0, 255))
         else:
-            zone, progress, _ = self.dweller.update(float(point[0]), float(point[1]))
-            out = _draw_zones(img, self.zones, zone, progress)
-            out = _draw_gaze(out, point)
+            out = self._draw_zone_frame(img, point)
 
         return av.VideoFrame.from_ndarray(out, format="bgr24")
 
@@ -189,17 +227,32 @@ def main():
 
     with st.sidebar:
         st.header("Configuracion")
+        mode_label = st.radio(
+            "Modo de seguimiento",
+            ["Ojos (eyeGestures)", "Nariz (cabeza)"],
+            index=0,
+        )
         layout = st.selectbox("Zonas", LAYOUTS, index=0)
         dwell = st.slider("Dwell (segundos)", 0.3, 3.0, 1.0, 0.1)
         if st.button("Reiniciar calibracion"):
             st.session_state["reset_count"] = st.session_state.get("reset_count", 0) + 1
-        st.caption("Cambiar zonas o dwell reinicia el video y la calibracion.")
+        if mode_label.startswith("Nariz"):
+            st.caption(
+                "Calibracion de nariz: apunta con la nariz al circulo azul "
+                "(centro, izquierda, derecha, arriba, abajo). ~10 s."
+            )
+        else:
+            st.caption("Calibracion de ojos: mira el punto rojo hasta que termine.")
+        st.caption("Cambiar modo, zonas o dwell reinicia el video.")
 
+    mode = "nariz" if mode_label.startswith("Nariz") else "ojos"
     reset_count = st.session_state.get("reset_count", 0)
 
     webrtc_streamer(
-        key=f"gaze-{layout}-{dwell}-{reset_count}",
-        video_processor_factory=functools.partial(GazeProcessor, layout, dwell),
+        key=f"gaze-{mode}-{layout}-{dwell}-{reset_count}",
+        video_processor_factory=functools.partial(
+            GazeProcessor, mode, layout, dwell
+        ),
         rtc_configuration=RTC_CONFIGURATION,
         media_stream_constraints={"video": True, "audio": False},
         async_processing=True,
