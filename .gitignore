@@ -9,3 +9,5 @@ apk/.gradle/
 
 dist/
 .apk/src/build/*
+
+.streamlit/secrets.toml
