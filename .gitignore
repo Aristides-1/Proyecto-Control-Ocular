@@ -8,6 +8,6 @@ src/sessions/
 apk/.gradle/
 
 dist/
-build/
+.apk/src/build/*
 
 .streamlit/secrets.toml
