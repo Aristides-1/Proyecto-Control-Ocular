@@ -9,6 +9,9 @@ en Streamlit Cloud sin tocar la app de escritorio.
 import importlib.util
 import os
 import sys
+import tempfile
+import urllib.request
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -21,6 +24,22 @@ for _entry in ("", ROOT, os.getcwd()):
         sys.path.remove(_entry)
 
 LAYOUTS = ["2x2", "2x4", "3x3"]
+
+FACE_MODEL_URL = (
+    "https://storage.googleapis.com/mediapipe-models/face_landmarker/"
+    "face_landmarker/float16/1/face_landmarker.task"
+)
+
+
+def _ensure_face_model():
+    cache_dir = Path(tempfile.gettempdir()) / "eyegestures"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    model_path = cache_dir / "face_landmarker.task"
+    if not model_path.exists():
+        urllib.request.urlretrieve(FACE_MODEL_URL, model_path)
+    os.environ["EYEGESTURES_FACE_LANDMARKER_MODEL"] = str(model_path)
+    return model_path
+
 
 
 def _load_gaze_zones():
@@ -142,7 +161,12 @@ def main():
         st.session_state.dwell_key = dwell_key
 
     if "gestures" not in st.session_state:
-        st.session_state.gestures = EyeGestures_v4()
+        try:
+            _ensure_face_model()
+            st.session_state.gestures = EyeGestures_v4()
+        except Exception as exc:
+            st.error(f"No se pudo inicializar eyeGestures: {exc}")
+            return
 
     gestures = st.session_state.gestures
     dweller = st.session_state.dweller
