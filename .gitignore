@@ -1,6 +1,11 @@
-./src/__pycache__/*
-./src/sessions/*
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
 
-./apk/.gradle/*
+src/sessions/
 
+apk/.gradle/
 
+dist/
+build/
