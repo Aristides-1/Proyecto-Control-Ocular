@@ -9,6 +9,7 @@ No mueve el cursor real: es una demo visual.
 
 import functools
 import importlib.util
+import json
 import os
 import shutil
 import sys
@@ -20,6 +21,7 @@ from pathlib import Path
 import av
 import cv2
 import streamlit as st
+import streamlit.components.v1 as components
 from streamlit_webrtc import VideoProcessorBase, webrtc_streamer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -39,6 +41,145 @@ FACE_MODEL_URL = (
 
 MODEL_MIN_BYTES = 100_000
 
+VOICE_BRIDGE_HTML = """
+<script>
+(function () {
+  var seq = __SEQ__;
+  var phrase = __PHRASE__;
+  var active = __ACTIVE__;
+  var tick = "__TICK__";
+  var repeatMs = __REPEAT_MS__;
+  var host = window.parent;
+  var synth = null;
+  var Utterance = null;
+  try {
+    synth = host.speechSynthesis;
+    Utterance = host.SpeechSynthesisUtterance;
+  } catch (err) {
+    host = window;
+    synth = window.speechSynthesis;
+    Utterance = window.SpeechSynthesisUtterance;
+  }
+  var state = host.__servicioLlamada || (host.__servicioLlamada = {
+    seq: null, phrase: "", timer: null, watchdog: null, lastSeen: 0, active: false
+  });
+  state.lastSeen = Date.now();
+  state.active = active;
+
+  function stop() {
+    if (state.timer !== null) {
+      host.clearInterval(state.timer);
+      state.timer = null;
+    }
+    try { synth.cancel(); } catch (err) {}
+  }
+
+  if (!host.__servicioLlamadaSpeak) {
+    try {
+      var engineCode = [
+        "var state = window.__servicioLlamada;",
+        "if (!state || !state.active || !state.phrase) { return; }",
+        "var synth = window.speechSynthesis;",
+        "var Utterance = window.SpeechSynthesisUtterance;",
+        "function beep() {",
+        "  try {",
+        "    var Ctx = window.AudioContext || window.webkitAudioContext;",
+        "    if (!Ctx) { return; }",
+        "    var ctx = window.__servicioLlamadaAudio;",
+        "    if (!ctx) { ctx = window.__servicioLlamadaAudio = new Ctx(); }",
+        "    if (ctx.state === 'suspended') { ctx.resume(); }",
+        "    var osc = ctx.createOscillator();",
+        "    var gain = ctx.createGain();",
+        "    osc.type = 'sine';",
+        "    osc.frequency.value = 880;",
+        "    gain.gain.setValueAtTime(0.0001, ctx.currentTime);",
+        "    gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);",
+        "    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4);",
+        "    osc.connect(gain);",
+        "    gain.connect(ctx.destination);",
+        "    osc.start();",
+        "    osc.stop(ctx.currentTime + 0.45);",
+        "  } catch (err) {}",
+        "}",
+        "if (!synth || !Utterance) { beep(); return; }",
+        "var voices = [];",
+        "try { voices = synth.getVoices() || []; } catch (err) {}",
+        "if (!voices.length) { beep(); return; }",
+        "var voice = null;",
+        "for (var i = 0; i < voices.length; i += 1) {",
+        "  if (/^es/i.test(voices[i].lang || '')) { voice = voices[i]; break; }",
+        "}",
+        "if (!voice) { beep(); }",
+        "try {",
+        "  synth.cancel();",
+        "  var utterance = new Utterance(state.phrase);",
+        "  utterance.lang = voice ? voice.lang : 'es-ES';",
+        "  if (voice) { utterance.voice = voice; }",
+        "  utterance.rate = 0.95;",
+        "  utterance.pitch = 1.0;",
+        "  utterance.volume = 1.0;",
+        "  synth.speak(utterance);",
+        "} catch (err) { beep(); }"
+      ].join("\\n");
+      host.__servicioLlamadaSpeak = new host.Function(engineCode);
+    } catch (err) {
+      host.__servicioLlamadaSpeak = function () {
+        if (!state.active || !state.phrase) { return; }
+        try { synth.cancel(); } catch (ignore) {}
+        try {
+          var utterance = new Utterance(state.phrase);
+          utterance.lang = "es-ES";
+          synth.speak(utterance);
+        } catch (ignore) {}
+      };
+    }
+  }
+
+  if (!host.__servicioLlamadaWatchdog) {
+    try {
+      host.__servicioLlamadaWatchdog = new host.Function([
+        "var state = window.__servicioLlamada;",
+        "if (!state || !state.active) { return; }",
+        "if (Date.now() - state.lastSeen <= 6000) { return; }",
+        "if (state.timer !== null) { window.clearInterval(state.timer); state.timer = null; }",
+        "try { window.speechSynthesis.cancel(); } catch (err) {}",
+        "state.seq = null;",
+        "state.active = false;"
+      ].join("\\n"));
+    } catch (err) {
+      host.__servicioLlamadaWatchdog = function () {};
+    }
+  }
+  if (state.watchdog === null) {
+    state.watchdog = host.setInterval("window.__servicioLlamadaWatchdog()", 1000);
+  }
+
+  if (!active) {
+    stop();
+    state.seq = null;
+    state.phrase = "";
+    state.active = false;
+    return;
+  }
+  if (state.seq !== seq) {
+    stop();
+    state.seq = seq;
+    state.phrase = phrase;
+    state.active = true;
+    host.__servicioLlamadaSpeak();
+    state.timer = host.setInterval("window.__servicioLlamadaSpeak()", repeatMs);
+  } else {
+    state.phrase = phrase;
+    state.active = true;
+    if (state.timer === null) {
+      host.__servicioLlamadaSpeak();
+      state.timer = host.setInterval("window.__servicioLlamadaSpeak()", repeatMs);
+    }
+  }
+})();
+</script>
+"""
+
 
 def _load_module(name, filename):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), filename)
@@ -53,6 +194,14 @@ gz = _load_module("gaze_zones", os.path.join("..", "src", "gaze_zones.py"))
 nose = _load_module("nose_tracker", "nose_tracker.py")
 arcade = _load_module("web_arcade", "arcade.py")
 core_mg, games_mg = arcade.load_minigames(os.path.join(ROOT, "src"))
+from minigames.learning_game import LearningGame as LearningGameMG  # noqa: E402
+
+learning_panel = _load_module(
+    "web_learning_panel", os.path.join(ROOT, "web", "learning_panel.py")
+)
+choice_panel = _load_module(
+    "web_choice_panel", os.path.join(ROOT, "web", "choice_panel.py")
+)
 
 from eyeGestures import EyeGestures_v4
 
@@ -127,6 +276,8 @@ class GazeProcessor(VideoProcessorBase):
         self.arcade = None
         self.calibrated = False
         self.request_menu = False
+        self.request_choice = False
+        self.learning_request = None
         self.error = None
 
     def _ensure_engine(self, width, height):
@@ -140,7 +291,14 @@ class GazeProcessor(VideoProcessorBase):
             elif self.gestures is None:
                 self.gestures = EyeGestures_v4()
             if self.arcade is None:
-                self.arcade = arcade.Arcade(gz, core_mg, games_mg, width, height)
+                self.arcade = arcade.Arcade(
+                    gz,
+                    core_mg,
+                    games_mg,
+                    width,
+                    height,
+                    learning_game_cls=LearningGameMG,
+                )
             else:
                 self.arcade.resize(width, height)
         except Exception as exc:
@@ -149,10 +307,23 @@ class GazeProcessor(VideoProcessorBase):
         return True
 
     def on_ended(self, track):
+        if self.arcade is not None:
+            self.arcade.reset_state()
         if self.nose is not None:
             self.nose.close()
             self.nose = None
             self.calibrated = False
+        self.learning_request = None
+
+    def voice_state(self):
+        """Frase activa del Servicio de llamada para el puente de voz."""
+        if self.arcade is None:
+            return 0, "", False
+        return self.arcade.voice_state()
+
+    def start_learning(self, questions, student=None, data_dir=None):
+        """Pide al hilo de video que cambie al cuestionario del docente."""
+        self.learning_request = (questions, student, data_dir)
 
     def __del__(self):
         try:
@@ -181,7 +352,10 @@ class GazeProcessor(VideoProcessorBase):
             return out
         if not self.calibrated:
             self.calibrated = True
-            self.arcade.reset_state()
+            self.arcade.show_choice()
+        if self.learning_request is not None:
+            request, self.learning_request = self.learning_request, None
+            self.arcade.start_learning(*request)
         gaze_point = (float(point[0]), float(point[1]))
         now = time.monotonic()
         self.arcade.step(gaze_point, now)
@@ -200,6 +374,9 @@ class GazeProcessor(VideoProcessorBase):
             if self.request_menu:
                 self.request_menu = False
                 self.arcade.reset_state()
+            if self.request_choice:
+                self.request_choice = False
+                self.arcade.show_choice()
             out = self._process(img, width, height)
         except Exception as exc:
             out = img.copy()
@@ -208,13 +385,51 @@ class GazeProcessor(VideoProcessorBase):
         return av.VideoFrame.from_ndarray(out, format="bgr24")
 
 
+@st.fragment
+def _voice_activation():
+    """Desbloquea el audio del navegador con un clic (Safari/Chrome)."""
+    if st.button("Activar voz (una vez)"):
+        st.session_state["voice_unlocked"] = True
+    if st.session_state.get("voice_unlocked"):
+        st.caption("Voz activada para este navegador.")
+
+
+def _embed_html(html, height=1):
+    """Embebe HTML ejecutable; usa la API nueva si esta disponible."""
+    if hasattr(st, "iframe"):
+        st.iframe(html, height=height)
+    else:
+        components.html(html, height=height)
+
+
+@st.fragment(run_every=0.75)
+def _voice_bridge(stream):
+    """Puente servidor -> navegador para la voz del Servicio de llamada."""
+    seq, phrase, active = 0, "", False
+    processor = getattr(stream, "video_processor", None)
+    if processor is not None:
+        try:
+            seq, phrase, active = processor.voice_state()
+        except Exception:
+            seq, phrase, active = 0, "", False
+    html = (
+        VOICE_BRIDGE_HTML.replace("__SEQ__", str(int(seq)))
+        .replace("__PHRASE__", json.dumps(phrase))
+        .replace("__ACTIVE__", "true" if active else "false")
+        .replace("__TICK__", f"{time.monotonic():.6f}")
+        .replace("__REPEAT_MS__", "3000")
+    )
+    _embed_html(html)
+
+
 def main():
     st.set_page_config(page_title="Control ocular - Demo", layout="wide")
     st.title("Demo de control ocular")
     st.caption(
         "Seguimiento continuo con la webcam del navegador. Calibra mirando el "
-        "punto (ojos) o apuntando con la nariz (cabeza); al terminar aparece "
-        "el menu de minijuegos, que se juega mirando las zonas."
+        "punto (ojos) o apuntando con la nariz (cabeza); al terminar eliges "
+        "entre el menú clásico y el Quiz del docente, que se manejan mirando "
+        "las zonas del video."
     )
 
     with st.sidebar:
@@ -233,7 +448,25 @@ def main():
             )
         else:
             st.caption("Calibracion de ojos: mira el circulo azul hasta que termine.")
-        st.caption("Tras calibrar: menu de juegos, mira una tarjeta 1.5 s.")
+        st.caption(
+            "Tras calibrar: elige Tablero de comunicación o Quiz; el panel de "
+            "configuración se usa con el mouse."
+        )
+        st.caption(
+            "Si hay varias camaras, elige la externa en 'SELECT DEVICE' "
+            "dentro del recuadro de video."
+        )
+        st.caption(
+            "La voz del Servicio de llamada usa el sintetizador del navegador "
+            "(espanol) y repite la frase cada 3 s hasta que mires "
+            "'Desactivar llamada'. Al activarla puedes apartar la mirada."
+        )
+        st.caption(
+            "Sistema de aprendizaje: elige la actividad debajo del video. El "
+            "docente configura el quiz con el mouse y el alumno lo responde "
+            "mirando una tarjeta."
+        )
+        _voice_activation()
         st.caption("Cambiar de modo reinicia el video y la calibracion.")
 
     mode = "nariz" if mode_label.startswith("Nariz") else "ojos"
@@ -254,6 +487,11 @@ def main():
             if processor is not None:
                 processor.request_menu = True
         st.caption("Vuelve al menu sin recalibrar (util en Topo o Atrapa).")
+
+    st.divider()
+    choice_panel.render(stream, learning_panel)
+
+    _voice_bridge(stream)
 
     st.caption(
         "El procesamiento corre en el servidor de Streamlit. Para mover el "
