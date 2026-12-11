@@ -27,3 +27,6 @@ python-dateutil==4.0.0
 pytokens==0.4.1
 sounddevice==0.5.6
 tzdata==2026.6
+
+# Dependencias de la demo web (Streamlit Cloud lee este archivo en la raiz)
+-r web/requirements.txt
