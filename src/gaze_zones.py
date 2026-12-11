@@ -16,6 +16,8 @@ DEFAULT_ZONES_PATH = os.path.join(
 
 # layout name -> (rows, cols)
 LAYOUTS = {
+    "1x1": (1, 1),
+    "1": (1, 1),
     "2x2": (2, 2),
     "4": (2, 2),
     "quadrants": (2, 2),
