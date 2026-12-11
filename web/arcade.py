@@ -20,7 +20,12 @@ GOOD = (46, 204, 113)
 BAD = (231, 76, 60)
 ACCENT = (52, 152, 219)
 GOLD = (241, 196, 15)
+CALL = (155, 89, 182)
 CARD = [(52, 152, 219), (46, 204, 113), (241, 196, 15), (231, 76, 60)]
+CALL_CARD = [
+    (52, 152, 219), (46, 204, 113), (155, 89, 182),
+    (241, 196, 15), (26, 188, 156), (230, 126, 34),
+]
 
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 
@@ -74,6 +79,203 @@ def load_minigames(src_dir):
 class Sample:
     def __init__(self, point):
         self.point = point
+
+
+class CallBoard:
+    """Tablero de comunicacion: frases grandes que se anuncian en voz alta."""
+
+    HEADER = 0.21
+    DWELL = 1.2
+    REPEAT_SECONDS = 3.0
+    PHRASES = [
+        "Tengo sed",
+        "Tengo hambre",
+        "Quiero ir al baño",
+        "Necesito ayuda",
+        "Sí",
+        "No",
+    ]
+    DEACTIVATE = "Desactivar llamada"
+    IDLE_STOP = "Sin llamada"
+    BACK = "Volver al menu"
+
+    def __init__(self, core, width, height):
+        self.core = core
+        self.w, self.h = int(width), int(height)
+        self.header_h = max(64, int(self.h * self.HEADER))
+        self.zones = core.GazeZones(
+            self.w, self.h, layout="2x4", horizontal_dividers=[0.58]
+        )
+        self.picker = core.ZonePicker(self.zones, self.DWELL)
+        self.selected = None
+        self.seq = 0
+        self.hold = None
+        self.back = False
+        self.notice = ""
+
+    def _is_selectable(self, idx):
+        if idx is None:
+            return False
+        if self.selected is None:
+            return idx < len(self.PHRASES) or idx == len(self.PHRASES) + 1
+        return idx == len(self.PHRASES)
+
+    def update(self, point, now):
+        self.back = False
+        if point is None:
+            self.picker.reset()
+            self.hold = None
+            return
+        x, y = point
+        if y < self.header_h:
+            self.picker.reset()
+            self.hold = None
+            return
+        current = self.zones.zone_at(x, y)
+        if self.hold is not None:
+            # Evita que la misma tarjeta se re-dispare mientras sigues mirandola.
+            if current == self.hold:
+                self.picker.reset()
+                return
+            self.hold = None
+        if not self._is_selectable(current):
+            self.picker.reset()
+            return
+        chosen = self.picker.update(point, now)
+        if chosen is None:
+            return
+        self.hold = chosen
+        self.picker.reset()
+        self.seq += 1
+        if self.selected is None:
+            if chosen < len(self.PHRASES):
+                self.selected = chosen
+                self.notice = ""
+            else:
+                self.notice = ""
+                self.back = True
+        else:
+            self.selected = None
+            self.notice = "Llamada desactivada"
+
+    def voice_state(self):
+        if self.selected is None:
+            return self.seq, "", False
+        return self.seq, self.PHRASES[self.selected], True
+
+    def _card_box(self, zone):
+        top = max(zone["y"], self.header_h)
+        return (
+            zone["x"] + 10,
+            top + 10,
+            zone["w"] - 20,
+            zone["y"] + zone["h"] - top - 20,
+        )
+
+    def draw(self, frame, point):
+        img = _dark(frame, 0.9)
+        header = (0, 0, self.w, self.header_h)
+        img = _fill_rect(img, header, (25, 32, 45), 0.96)
+        cv2.line(img, (0, self.header_h), (self.w, self.header_h), _bgr(ACCENT), 2)
+        _text(
+            img,
+            "Servicio de llamada",
+            (self.w // 2, int(self.header_h * 0.34)),
+            ACCENT,
+            1.4,
+            3,
+            center=True,
+        )
+        if self.selected is None:
+            if self.notice:
+                msg = f"{self.notice}. Mira una frase para volver a llamar."
+                color = GOLD
+            else:
+                msg = "Mira una frase 1.2 s; luego se repite sola cada 3 s."
+                color = MUTED
+        else:
+            msg = (
+                f"Llamada activa: {self.PHRASES[self.selected]} - bucle cada 3 s. "
+                "Puedes mirar a otro lado."
+            )
+            color = GOOD
+        _text_block(
+            img,
+            msg,
+            self.w // 2,
+            int(self.header_h * 0.74),
+            self.w * 0.94,
+            color,
+            0.72,
+        )
+
+        active_call = self.selected is not None
+        for zone in self.zones.rects():
+            idx = zone["index"]
+            box = self._card_box(zone)
+            is_selected = idx == self.selected
+            if idx < len(self.PHRASES):
+                base = CALL_CARD[idx % len(CALL_CARD)]
+                label = self.PHRASES[idx]
+            elif idx == len(self.PHRASES):
+                base = BAD
+                label = self.DEACTIVATE if active_call else self.IDLE_STOP
+            else:
+                base = MUTED
+                label = self.BACK
+
+            if idx < len(self.PHRASES) and active_call and not is_selected:
+                fill, alpha = (18, 22, 30), 0.30
+                border, thick, text_color = GRID, 2, (95, 105, 120)
+            elif is_selected:
+                fill, alpha = base, 0.24
+                border, thick, text_color = GOOD, 5, FG
+            elif idx == len(self.PHRASES) and active_call:
+                fill, alpha = base, 0.60
+                border, thick, text_color = BAD, 5, FG
+            elif idx == len(self.PHRASES):
+                fill, alpha = (18, 22, 30), 0.28
+                border, thick, text_color = GRID, 2, (95, 105, 120)
+            elif active_call:
+                fill, alpha = (18, 22, 30), 0.30
+                border, thick, text_color = GRID, 2, (95, 105, 120)
+            else:
+                fill, alpha = base, 0.18
+                border, thick, text_color = base, 3, FG
+
+            img = _fill_rect(img, box, fill, alpha)
+            cv2.rectangle(
+                img,
+                (box[0], box[1]),
+                (box[0] + box[2], box[1] + box[3]),
+                _bgr(border),
+                thick,
+            )
+            _text_block(
+                img,
+                label,
+                box[0] + box[2] // 2,
+                box[1] + box[3] // 2,
+                box[2] * 0.94,
+                text_color,
+                0.85 if idx == len(self.PHRASES) else (0.95 if idx > len(self.PHRASES) else 1.0),
+                2,
+            )
+            if (
+                self._is_selectable(idx)
+                and self.picker.zone == idx
+                and self.picker.progress > 0
+            ):
+                width = int((box[2] - 8) * min(1.0, self.picker.progress))
+                bar = GOOD if idx == len(self.PHRASES) else base
+                cv2.rectangle(
+                    img,
+                    (box[0] + 4, box[1] + box[3] - 18),
+                    (box[0] + 4 + width, box[1] + box[3] - 6),
+                    _bgr(bar),
+                    -1,
+                )
+        return _gaze(img, point)
 
 
 def _bgr(rgb):
@@ -165,58 +367,137 @@ def _hud(img, left, right):
 class Arcade:
     MENU_DWELL = 1.5
     RESULT_SECONDS = 6.0
+    MENU_TOP = 0.24
+    MENU_FOOTER = 0.065
 
-    def __init__(self, gz, core, games, width, height):
+    def __init__(self, gz, core, games, width, height, learning_game_cls=None):
         self.gz = gz
         self.core = core
         self.games = games
+        self.learning_game_cls = learning_game_cls
         self.rng = random.Random()
         self.w = self.h = None
-        self.resize(width, height)
-        self.state = "menu"
-        self.picker.reset()
-        self.armed_at = None
         self.game = None
-        self.results_until = None
+        self.callboard = None
+        self.learning_active = False
+        self.resize(width, height)
 
     def resize(self, width, height):
         if (self.w, self.h) == (width, height):
             return
         self.w, self.h = width, height
-        self.menu_zones = self.gz.GazeZones(width, height, layout="2x2")
-        self.picker = self.core.ZonePicker(self.menu_zones, self.MENU_DWELL)
+        self.menu_top = max(72, int(height * self.MENU_TOP))
+        self.footer_h = max(22, int(height * self.MENU_FOOTER))
+        self.call_zones = self.gz.GazeZones(width, self.menu_top, layout="1x1")
+        self.call_picker = self.core.ZonePicker(self.call_zones, self.MENU_DWELL)
+        games_h = max(1, height - self.menu_top - self.footer_h)
+        self.game_zones = self.gz.GazeZones(width, games_h, layout="2x2")
+        self.game_picker = self.core.ZonePicker(self.game_zones, self.MENU_DWELL)
         self.reset_state()
 
     def reset_state(self):
+        self._save_learning()
         self.state = "menu"
-        self.picker.reset()
+        self.call_picker.reset()
+        self.game_picker.reset()
         self.armed_at = None
         self.game = None
+        self.callboard = None
         self.results_until = None
 
-    def _back_to_menu(self, now):
+    def show_choice(self):
+        self._save_learning()
+        self.state = "choose"
+        self.call_picker.reset()
+        self.game_picker.reset()
+        self.armed_at = None
         self.game = None
+        self.callboard = None
+        self.results_until = None
+
+    def _save_learning(self):
+        if self.learning_active and self.game is not None and hasattr(self.game, "save_results"):
+            try:
+                self.game.save_results()
+            except OSError:
+                pass
+        self.learning_active = False
+
+    def _back_to_menu(self, now):
+        self._save_learning()
+        self.game = None
+        self.callboard = None
         self.state = "menu"
-        self.picker.reset()
-        self.armed_at = now + 0.5
+        self.call_picker.reset()
+        self.game_picker.reset()
+        self.armed_at = now + 1.0
+
+    def start_learning(self, questions, student=None, data_dir=None):
+        """Inicia el cuestionario del docente sin salir del menu de la camara."""
+        if self.learning_game_cls is None:
+            raise RuntimeError("Sistema de aprendizaje no disponible")
+        self._save_learning()
+        self.callboard = None
+        self.game = self.learning_game_cls(
+            self.w,
+            self.h,
+            self.rng,
+            questions=questions,
+            student=student,
+            data_dir=data_dir,
+        )
+        self.learning_active = True
+        self.state = "game"
+
+    def voice_state(self):
+        if self.state != "call" or self.callboard is None:
+            return 0, "", False
+        return self.callboard.voice_state()
 
     def step(self, point, now):
+        if self.state == "choose":
+            self.call_picker.reset()
+            self.game_picker.reset()
+            return
         if self.state == "menu":
             if self.armed_at is None:
                 self.armed_at = now + 0.5
-                self.picker.reset()
+                self.call_picker.reset()
+                self.game_picker.reset()
                 return
             if now < self.armed_at:
-                self.picker.reset()
+                self.call_picker.reset()
+                self.game_picker.reset()
                 return
-            zone = self.picker.update(point, now)
-            if zone is not None and zone < len(self.games.GAMES):
-                cls = self.games.GAMES[zone]
-                self.game = cls(self.w, self.h, self.rng)
-                self.state = "game"
+            if point is None:
+                self.call_picker.reset()
+                self.game_picker.reset()
+                return
+            x, y = point
+            if y < self.menu_top:
+                self.game_picker.reset()
+                zone = self.call_picker.update(point, now)
+                if zone is not None:
+                    self.callboard = CallBoard(self.core, self.w, self.h)
+                    self.state = "call"
+            elif y < self.h - self.footer_h:
+                self.call_picker.reset()
+                zone = self.game_picker.update((x, y - self.menu_top), now)
+                if zone is not None:
+                    cls = self.games.GAMES[zone]
+                    self.game = cls(self.w, self.h, self.rng)
+                    self.state = "game"
+            else:
+                self.call_picker.reset()
+                self.game_picker.reset()
+        elif self.state == "call":
+            self.callboard.update(point, now)
+            if self.callboard.back:
+                self._back_to_menu(now)
         elif self.state == "game":
             self.game.update(Sample(point=point), now)
             if self.game.finished:
+                self._save_learning()
                 self.state = "results"
                 self.results_until = now + self.RESULT_SECONDS
         else:
@@ -224,33 +505,133 @@ class Arcade:
                 self._back_to_menu(now)
 
     def draw(self, frame, point, now):
+        if self.state == "choose":
+            return self._draw_choice(frame)
         if self.state == "menu":
             return self._draw_menu(frame, point)
+        if self.state == "call":
+            return self.callboard.draw(frame, point)
         if self.state == "game":
             return self._draw_game(frame, point, now)
         return self._draw_results(frame, now)
 
+    def _draw_choice(self, frame):
+        img = _dark(frame, 0.9)
+        _text(
+            img,
+            "Elige una actividad",
+            (self.w // 2, int(self.h * 0.26)),
+            ACCENT,
+            1.7,
+            5,
+            center=True,
+        )
+        _text_block(
+            img,
+            "1. Tablero de comunicación para habilidades especiales",
+            self.w // 2,
+            int(self.h * 0.46),
+            self.w * 0.86,
+            FG,
+            0.95,
+            2,
+        )
+        _text_block(
+            img,
+            "2. Quiz para niños con discapacidad motriz",
+            self.w // 2,
+            int(self.h * 0.58),
+            self.w * 0.86,
+            FG,
+            0.95,
+            2,
+        )
+        _text(
+            img,
+            "Usa el panel de abajo (mouse)",
+            (self.w // 2, int(self.h * 0.82)),
+            MUTED,
+            0.8,
+            2,
+            center=True,
+        )
+        return img
+
     def _draw_menu(self, frame, point):
         img = _dark(frame, 0.85)
-        for zone in self.menu_zones.rects():
+        banner = (12, 12, self.w - 24, self.menu_top - 24)
+        looking = self.call_picker.zone == 0
+        img = _fill_rect(img, banner, CALL, 0.38 if looking else 0.2)
+        cv2.rectangle(
+            img,
+            (banner[0], banner[1]),
+            (banner[0] + banner[2], banner[1] + banner[3]),
+            _bgr(CALL),
+            4,
+        )
+        _text(
+            img,
+            "Servicio de llamada",
+            (self.w // 2, banner[1] + banner[3] // 2 - 10),
+            CALL,
+            1.5,
+            4,
+            center=True,
+        )
+        _text_block(
+            img,
+            "Comunicacion por frases: mira una y se anuncia en voz alta",
+            self.w // 2,
+            banner[1] + banner[3] // 2 + 30,
+            banner[2] * 0.9,
+            FG,
+            0.65,
+        )
+        if looking:
+            _dwell_bar(
+                img,
+                {"x": banner[0], "y": banner[1], "w": banner[2], "h": banner[3]},
+                self.call_picker.progress,
+                CALL,
+            )
+
+        for zone in self.game_zones.rects():
             index = zone["index"]
-            if index >= len(self.games.GAMES):
-                continue
             cls = self.games.GAMES[index]
             color = CARD[index % len(CARD)]
-            looking = self.picker.zone == index
-            rect = (zone["x"] + 14, zone["y"] + 14, zone["w"] - 28, zone["h"] - 34)
+            looking = self.game_picker.zone == index
+            top = self.menu_top
+            rect = (zone["x"] + 14, zone["y"] + top + 14, zone["w"] - 28, zone["h"] - 34)
             img = _fill_rect(img, rect, color, 0.35 if looking else 0.18)
             cv2.rectangle(img, (int(rect[0]), int(rect[1])),
                           (int(rect[0] + rect[2]), int(rect[1] + rect[3])),
                           _bgr(color), 4)
-            cx, cy = zone["center"]
-            _text(img, cls.title, (cx, cy - 20), color, 1.6, 4, center=True)
-            _text_block(img, cls.description, cx, cy + 45, zone["w"] * 0.85, FG, 0.7)
+            cx = zone["x"] + zone["w"] // 2
+            cy = zone["y"] + top + zone["h"] // 2
+            compact = self.h <= 560
+            title_scale = 1.5 if compact else 1.8
+            desc_scale = 0.62 if compact else 0.78
+            title_dy = -24 if compact else -30
+            desc_dy = 34 if compact else 50
+            _text(img, cls.title, (cx, cy + title_dy), color, title_scale, 4, center=True)
+            _text_block(
+                img,
+                cls.description,
+                cx,
+                cy + desc_dy,
+                zone["w"] * 0.9,
+                FG,
+                desc_scale,
+            )
             if looking:
-                _dwell_bar(img, zone, self.picker.progress, color)
-        _text(img, "Mira un juego 1.5 s para empezar (ojos o nariz)",
-              (self.w // 2, self.h - 22), MUTED, 0.6, 2, center=True)
+                _dwell_bar(
+                    img,
+                    {"x": zone["x"], "y": zone["y"] + top, "w": zone["w"], "h": zone["h"]},
+                    self.game_picker.progress,
+                    color,
+                )
+        _text(img, "Mira una tarjeta 1.5 s para empezar (ojos o nariz)",
+              (self.w // 2, self.h - 9), MUTED, 0.55, 2, center=True)
         return _gaze(img, point)
 
     def _draw_game(self, frame, point, now):
@@ -262,7 +643,7 @@ class Arcade:
             img = self._draw_topo(img, game, now)
         elif game.key == "memoria":
             img = self._draw_memoria(img, game, now)
-        elif game.key == "quiz":
+        elif game.key in ("quiz", "aprendizaje"):
             img = self._draw_quiz(img, game, now)
         else:
             img = self._draw_atrapa(img, game, now)
@@ -387,6 +768,16 @@ class Arcade:
         summary = game.summary() if game is not None else ""
         _text(img, title, (self.w // 2, int(self.h * 0.28)), ACCENT, 2.0, 5, center=True)
         _text_block(img, summary, self.w // 2, int(self.h * 0.45), self.w * 0.8, FG, 1.0)
+        if game is not None and game.key == "aprendizaje":
+            _text(
+                img,
+                "Reporte guardado en el panel del docente",
+                (self.w // 2, int(self.h * 0.58)),
+                GOOD,
+                0.8,
+                2,
+                center=True,
+            )
         left = max(0, int((self.results_until or 0) - now + 0.99))
         _text(img, f"Volviendo al menu en {left} s", (self.w // 2, int(self.h * 0.8)),
               GOOD, 1.0, 2, center=True)
