@@ -4,6 +4,13 @@ import cv2
 import pygame
 import numpy as np
 
+# La raíz contiene la copia v3 de eyeGestures; se quita del path para usar el
+# paquete v4 instalado (si no, EyeGestures_v4 no existe).
+_ROOT = os.path.dirname(os.path.realpath(__file__))
+for _entry in ("", _ROOT, os.getcwd()):
+    while _entry in sys.path:
+        sys.path.remove(_entry)
+
 pygame.init()
 pygame.font.init()
 
