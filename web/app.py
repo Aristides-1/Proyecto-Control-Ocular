@@ -306,7 +306,8 @@ class GazeProcessor(VideoProcessorBase):
             return False
         return True
 
-    def on_ended(self, track):
+    def on_ended(self):
+        # streamlit-webrtc llama on_ended() sin argumentos (processor.on_ended).
         if self.arcade is not None:
             self.arcade.reset_state()
         if self.nose is not None:
