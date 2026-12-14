@@ -4,6 +4,13 @@ import cv2
 import pygame
 import numpy as np
 
+# La raíz contiene la copia v3 de eyeGestures; se quita del path para usar el
+# paquete v4 instalado (si no, EyeGestures_v4 no existe).
+_ROOT = os.path.dirname(os.path.realpath(__file__))
+for _entry in ("", _ROOT, os.getcwd()):
+    while _entry in sys.path:
+        sys.path.remove(_entry)
+
 pygame.init()
 pygame.font.init()
 
@@ -55,22 +62,27 @@ while running:
 
     # Generate new random position for the cursor
     ret, frame = cap.read()
+    if not ret or frame is None:
+        clock.tick(60)
+        continue
     # EyeGestures v4's FaceFinder converts BGR->RGB internally, so pass raw BGR.
     point, calibrate, calib_point = gestures.step(frame, screen_width, screen_height - 100)
     
     screen.fill((0, 0, 0))
     # Display frame on Pygame 
-    if calibrate:
+    if calibrate and calib_point is not None:
         if calib_point[0] != prev_x or calib_point[1] != prev_y:
             iterator += 1
             prev_x = calib_point[0]
             prev_y = calib_point[1]
         # pygame.draw.circle(screen, GREEN, fit_point, calibration_radius)
-        pygame.draw.circle(screen, BLUE, calib_point, 50)
-    else:
-        pass
+        pygame.draw.circle(
+            screen, BLUE, (int(calib_point[0]), int(calib_point[1])), 50
+        )
 
-    pygame.draw.circle(screen, RED, point, 50)
+    # Sin rostro, step devuelve point=None: no hay nada que dibujar.
+    if point is not None:
+        pygame.draw.circle(screen, RED, (int(point[0]), int(point[1])), 50)
     pygame.display.flip()
 
     # Cap the frame rate

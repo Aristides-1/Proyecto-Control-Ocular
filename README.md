@@ -1,270 +1,205 @@
-<p align="center">
-  <picture>
-    <source srcset="https://github.com/NativeSensors/EyeGestures/assets/40773550/ddfc8b96-5a7e-4487-9307-6fbd62e8915e" media="(prefers-color-scheme: light)"/>   
-    <source srcset="https://github.com/NativeSensors/EyeGestures/assets/40773550/6d42b8a2-24ea-4cbc-bdb0-ad688ee26c36" media="(prefers-color-scheme: dark)"/>    
-   <img width="300px" height="300px"/>
-  </picture>
-</p>
+# Eye Motion · Control ocular y acceso por mirada
 
-![PyPI - Downloads](https://img.shields.io/pypi/dm/eyeGestures)
-<a href="https://polar.sh/NativeSensors"><img src="https://polar.sh/embed/seeks-funding-shield.svg?org=NativeSensors" /></a>
-<a href="https://github.com/pedromxavier/flag-badges">
-    <img src="https://raw.githubusercontent.com/pedromxavier/flag-badges/main/badges/PL.svg" alt="made in PL">
-</a>
+Aplicación de accesibilidad que permite manejar una interfaz con la **mirada** o con el
+**movimiento de la cabeza**. Está pensada para personas con **discapacidad motriz** que no
+pueden usar el mouse o el teclado con comodidad: mirar una zona grande de la pantalla durante
+un instante equivale a hacer clic.
 
-## EYEGESTURES
+El seguimiento de ojos usa [EyeGestures](https://github.com/NativeSensors/EyeGestures) v4
+(motor Rust) con la cámara web. El proyecto incluye una **app de escritorio** (Tkinter +
+Pygame) y una **demo web** (Streamlit + WebRTC), además de minijuegos, un tablero de
+comunicación con voz y un sistema de aprendizaje con panel para el docente.
 
-EyeGestures is open source eyetracking software/library using native webcams and phone camers for achieving its goal. The aim of library is to bring accessibility of eye-tracking and eye-driven interfaces without requirement of obtaining expensive hardware.
+## Funcionalidades principales
 
-Our [Mission](https://github.com/NativeSensors/EyeGestures/blob/main/MISSION.md)! 
-### 💜 Sponsors: 
+### Seguimiento y calibración
+- Dos modos de entrada: **ojos** (EyeGestures v4) y **cabeza/nariz** (MediaPipe FaceLandmarker,
+  más estable con lentes o si la persona se mueve).
+- Calibración guiada mirando un punto azul, o apuntando con la nariz en el modo cabeza.
+- Opción de **crear una calibración nueva** o reutilizar la última guardada.
+- **Zonas de mirada (Gaze Zones / Sticky Targets)**: la pantalla se divide en zonas grandes y
+  mirar una zona durante un tiempo (*dwell*) dispara la acción. Es mucho más tolerante a los
+  errores de calibración que perseguir un píxel exacto.
+- Asistente de zonas para cambiar el diseño (4, 8 o 9 zonas), el *dwell* y los divisores
+  arrastrando las líneas.
 
-> [!NOTE]
-> Check JS port: [EyeGesturesLite](https://github.com/NativeSensors/EyeGesturesLite)!
+### App de escritorio
+- Calibrar y seguir la mirada con el motor v4 (los botones V2/V3 se conservan por
+  compatibilidad, pero ambos usan v4 por dentro).
+- Estadísticas, sesiones y mapas de calor.
+- Acceso a la carpeta de datos de la última sesión.
+- Lanzamiento de los minijuegos con elección de modo: **Ojos**, **Cabeza** o **Mouse** (prueba
+  sin cámara).
+- En escritorio, el **cursor real** del sistema se mueve a la zona que se mira.
 
+### Minijuegos
+Cuatro juegos controlados con la mirada, también disponibles desde `minijuegos.py`:
 
-> [!IMPORTANT]  
-> EyeGestures is a fully volunteer-based project and exists thanks to your donations and support.
->
-> <a href="https://buy.polar.sh/polar_cl_H2FqQHunwgXtU7i9mP7VJ95OZ10XVO3vm6MpSimoPPg">Donation</a>
->
-> 📢📢 **If you are bussiness and would like to collaborate, reach us: contact@eyegestures.com** 📢📢
->
-> We can provide custom comercial license and invoices if needed.
->
-> <!-- POLAR type=ads id=203bbe subscription_benefit_id=bb272b6d-f698-44e3-a417-36a6fa203bbe width=240 height=100 -->
-> 
-> <!-- POLAR-END id=eizdelw -->
->
----------
-### 🔨 Projects build with EyeGestures: 
+| Juego | Objetivo |
+| --- | --- |
+| **Topo** | Mirar al topo antes de que huya |
+| **Memoria** | Repetir la secuencia de colores |
+| **Quiz** | Elegir la respuesta correcta entre cuatro |
+| **Atrapa** | Coger frutas y esquivar bombas con la canasta |
 
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/3ce0130a-1daa-4710-ae8c-0ee76ee3d35b" width="300" height="150">
-  <img src="https://github.com/NativeSensors/EyeGestures/assets/40773550/923e22a1-7fd7-4c06-9804-256aca22be21" width="300" height="150">
-</p>
-<p align="center">
-  <img src="https://github.com/PeterWaIIace/PeterWaIIace/assets/40773550/3b38d73d-bb6f-4f31-b67d-231ac4cd04cb" width="300" height="150">
-  <img src="https://github.com/user-attachments/assets/33e7782b-7977-4f88-ad54-c43d44c6dced" width="300" height="150">
-</p>
+- Diseños de zona configurables (`2x2`, `2x4`, `3x3`).
+- Récords guardados y mapa de calor de cada partida.
+- Modo prueba con el mouse, sin cámara.
 
-- [EyePilot](https://polar.sh/NativeSensors/products/5fce104c-46ec-4203-892b-a26e0e0ead18) 
-- [EyePather](https://polar.sh/NativeSensors/posts/eyepather-new-tool-in-eyegestures-ecosystem) - discontinued
-- [EyeFocus](https://polar.sh/NativeSensors/products/3756d557-134e-4e7e-ac50-d850126aa325?ref=producthunt) <- 4th best product on PH!
-- Add your project! contact@eyegestures.com or PR
+### Demo web (Streamlit)
+- La cámara del navegador llega por **WebRTC**; todo el procesamiento ocurre en el servidor.
+- Al terminar la calibración se elige una actividad:
+  - **Tablero de comunicación** para habilidades especiales.
+  - **Quiz** para personas con discapacidad motriz.
+- **Servicio de llamada**: tablero de frases grandes ("Tengo sed", "Necesito ayuda", "Sí",
+  "No"...). Al mirar una frase se anuncia en voz alta con el sintetizador del navegador y se
+  repite cada 3 s hasta mirar **Desactivar llamada**; así la persona puede apartar la mirada.
+  Incluye el botón **Activar voz (una vez)** para desbloquear el audio del navegador.
+- Menú con el Servicio de llamada y los cuatro minijuegos dibujados sobre el video.
+- Botón **Volver al menú** sin recalibrar y **Reiniciar calibración**.
+- En la web solo se resalta la zona mirada dentro del video: no se mueve el cursor del
+  sistema.
 
-Subscribe and get access to our software:
-<p align="left">
-  <a href="https://polar.sh/NativeSensors"><picture><source media="(prefers-color-scheme: dark)" srcset="https://polar.sh/embed/subscribe.svg?org=NativeSensors&label=Subscribe&darkmode"><img alt="Subscribe on Polar" src="https://polar.sh/embed/subscribe.svg?org=NativeSensors&label=Subscribe"></picture></a>
+### Sistema de aprendizaje (panel del docente)
+- El docente crea preguntas con cuatro respuestas y marca la correcta, o carga preguntas de
+  ejemplo.
+- Banco de preguntas en JSON: se puede **importar y exportar**.
+- Nombre del alumno/a que va a jugar.
+- El alumno responde el quiz **mirando una de las cuatro tarjetas**.
+- **Reporte** con partidas, respuestas, porcentaje de aciertos, segundos por respuesta,
+  preguntas que más cuestan y descarga en CSV.
+- Los resultados se guardan en el servidor y se pueden filtrar por alumno/a.
 
---------
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/0a5c5363-f389-4b99-a75a-8ebe9a8bd7f5" width="500" height="250">
-</p>
+### Sesiones y datos
+Cada sesión se guarda en `src/sessions/<id>/` con:
+- `data.csv`: muestras de mirada.
+- `session.json`: metadatos, calibración y zonas.
+- `heatmap.png`: mapa de calor de la sesión.
 
-### ⚓ Ports:
-- JavaScript version: [EyeGesturesLite](https://github.com/NativeSensors/EyeGesturesLite)!
+También se conservan `reusable_calibration_map.json` y `reusable_zones.json` para la
+siguiente calibración, los récords de los minijuegos y, en `src/sessions/aprendizaje/`,
+`preguntas.json` y `resultados.jsonl` del sistema de aprendizaje.
 
-### 💻 Install
-```
-python3 -m pip install eyeGestures
-```
+## Requisitos
 
->[!WARNING]
->some users report that mediapipe, scikit-learn or opencv is not installing together with eyegestures. To fix it, just install it with pip.
+- **Python 3.13 o superior** (lo exige EyeGestures 4 para el motor compilado).
+- Cámara web.
+- Para la demo web: navegador con WebRTC (Chrome, Edge, Firefox o Safari reciente).
+- En Windows/Linux se recomienda un entorno virtual. Tkinter viene incluido con Python en
+  Windows; en Linux puede requerir `python3-tk`.
 
-### ⚙️ Try
+## Instalación
 
-Tracker works best when your camera or laptop is at arm's length, similar to how you would typically use it. If you are further away, it may be less responsive for now - currently working on solving this issue.
+Demo web (es la que cubre `requirements.txt` de la raíz):
 
-```
-python3 examples/simple_example_v2.py
-```
-
-```
-python3 examples/simple_example.py [legacy tracker, will become obsolete]
-```
-
-### WARNING:
-
-Now to set a save data calibration system its needed an own settings be placed in libraries. 
-Read more info in 
-´´´
-examples/README.md
-´´´ 
-
-### 🔧 Build your own:
-
-#### Using EyeGesture Engine V3 - Faster smaller better:
-
-```python
-from eyeGestures.utils import VideoCapture
-from eyeGestures import EyeGestures_v3
-
-# Initialize gesture engine and video capture
-gestures = EyeGestures_v3()
-cap = VideoCapture(0)
-calibrate = True
-screen_width = 500
-screen_height= 500
-
-# Process each frame
-while True:
-  ret, frame = cap.read()
-  event, cevent = gestures.step(frame,
-    calibrate,
-    screen_width,
-    screen_height,
-    context="my_context")
-
-  if event:
-    cursor_x, cursor_y = event.point[0], event.point[1]
-    fixation = event.fixation
-    saccades = event.saccadess # saccadess movement detector
-    # calibration_radius: radius for data collection during calibration
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-<!-- POLAR type=ads id=eizdelwu subscription_benefit_id=bb272b6d-f698-44e3-a417-36a6fa203bbe width=240 height=100 -->
-<!-- POLAR-END id=eizdelwu -->
+Para la app de escritorio y los minijuegos se necesita además `pygame`, `matplotlib` y
+`Pillow` (OpenCV y MediaPipe ya vienen con EyeGestures):
 
-#### Using EyeGesture Engine V2 - [Stable]:
-
-```python
-from eyeGestures.utils import VideoCapture
-from eyeGestures import EyeGestures_v2
-
-# Initialize gesture engine and video capture
-gestures = EyeGestures_v2()
-cap = VideoCapture(0)  
-calibrate = True
-screen_width = 500
-screen_height= 500
-
-# Process each frame
-while True:
-  ret, frame = cap.read()
-  event, cevent = gestures.step(frame,
-    calibrate,
-    screen_width,
-    screen_height,
-    context="my_context")
-
-  if event:
-    cursor_x, cursor_y = event.point[0], event.point[1]
-    fixation = event.fixation
-    # calibration_radius: radius for data collection during calibration
+```bash
+pip install pygame matplotlib Pillow
 ```
 
-<!-- POLAR type=ads id=eizdelwu subscription_benefit_id=bb272b6d-f698-44e3-a417-36a6fa203bbe width=240 height=100 -->
-<!-- POLAR-END id=eizdelwu -->
+## Cómo ejecutar
 
-#### Customize [only V1/V2]:
+```bash
+# App de escritorio (Tkinter): calibración, seguimiento, zonas y minijuegos
+python main.py
 
-You can customize your calibration points/map to fit your solutions. Simple copy snippet below, and place your calibration poitns on x,y planes from 0.0 to 1.0. It will be then automatically scaled to your display.
+# Minijuegos directamente (elige ojos, cabeza o mouse)
+python minijuegos.py
+python minijuegos.py --input mouse        # probar sin cámara
+python minijuegos.py --game topo          # abrir un juego directo
+python minijuegos.py --help
 
-```python
-gestures = EyeGestures_v2()
-gestures.uploadCalibrationMap([[0,0],[0,1],[1,0],[1,1]])
+# Demo web
+streamlit run web/app.py
 ```
 
-V2 is two stage tracker. It runs V1 under the hood but then uses it as feature extractor for V2 machine learning component, and combines both outputs to generate new gaze point. It is possible to control how much V1 affects V2 by:
+En la demo web, si hay varias cámaras elige la externa en **SELECT DEVICE** dentro del
+recuadro de video.
 
-```python
-gestures.setClassicImpact(N) # setting N = 2 is working best for my testing 
-```
-This makes that sample obtained from V2 is averaged with N times sample from V1 (same sample copied that many times). In outcome having V2 impacting output in `1/N+1` and V1 `N/N+1`.
+## Uso rápido
 
-It is also worth to know that you can enable hidden calibration for V1 (same calibration when using only V1, but now it is invisible to user):
-```python
-gestures.enableCNCalib()
-```
- 
-#### Using EyeGesture Engine V1 - Model-Based Approach [not recommended]:
+1. Abre la app y permite el acceso a la cámara.
+2. Calibra: en modo ojos mira el círculo azul; en modo cabeza apunta con la nariz a los cinco
+   objetivos (centro, izquierda, derecha, arriba y abajo).
+3. Al terminar, elige una actividad y mira las tarjetas: mantener la mirada sobre una zona
+   durante el *dwell* la activa.
 
-```python
-from eyeGestures.utils import VideoCapture
-from eyeGestures import EyeGestures_v1
+### Atajos de la app de escritorio y los minijuegos
 
-# Initialize gesture engine with RoI parameters
-gestures = EyeGestures_v1()
+| Tecla | Acción |
+| --- | --- |
+| `R` | Recalibrar durante los minijuegos |
+| `Esc` | Salir o volver al menú |
+| `Ctrl + Q` | Salir |
+| `C` | Mostrar u ocultar el punto de mirada |
+| `1`-`4` | Elegir un juego del menú con teclado |
 
-cap = VideoCapture(0)  
-ret, frame = cap.read()
-calibrate = True
-screen_width = 500
-screen_height= 500
+## Pruebas
 
-# Obtain estimations from camera frames
-event, cevent = gestures.estimate(
-    frame,
-    "main",
-    calibrate,  # set calibration - switch to False to stop calibration
-    screen_width,
-    screen_height,
-    0, 0, 0.8, 10
-)
-
-if event:
-  cursor_x, cursor_y = event.point[0], event.point[1]
-  fixation = event.fixation
-  # calibration_radius: radius for data collection during calibration
+```bash
+python -m pytest tests -q
 ```
 
-Feel free to copy and paste the relevant code snippets for your project.
+La suite cubre la lógica de los minijuegos, las zonas/dwell, el tablero de llamada, el sistema
+de aprendizaje y la comprobación de rostro, sin cámara ni ventana real.
 
-### 🔥 Web Demos:
+## Despliegue en la nube
 
-- [Main page](https://eyegestures.com/)
-- [EyeGesturesLite](https://eyegestures.com/tryLite)
+La demo web está preparada para Streamlit Community Cloud:
 
-### rules of using
+- `requirements.txt` (raíz) instala las dependencias web de `web/requirements.txt`.
+- `packages.txt` instala las librerías del sistema que necesita OpenCV/MediaPipe
+  (`libgl1`, `libglib2.0-0`, `libsm6`, `libxext6`, `libxrender1`, `libegl1`, `libgles2`,
+  `libgbm1`).
 
-If you are building publicly available product, and have no commercial license, please mention us somewhere in your interface. 
+Entrada de la demo: `web/app.py`.
 
-### 📇 Find us:
-- [discord](https://discord.gg/FvagCX8T4h)
-- [twitter](https://twitter.com/PW4ltz)
-- [daily.dev](https://dly.to/JEe1Sz6vLey)
-- email: contact@eyegestures.com
+## Estructura del proyecto
 
+```
+main.py                  App de escritorio (Tkinter)
+minijuegos.py            Lanzador de minijuegos (elige modo)
+src/
+  __init__.py            Ventana Tk, diálogo de calibración y rutas
+  v4_runtime.py          Calibración + seguimiento con EyeGestures v4 y zonas
+  gaze_zones.py          Zonas de mirada y DwellTracker
+  session_store.py       Sesiones, CSV, JSON y mapas de calor
+  gaze_zones_wizard.py   Asistente para configurar las zonas
+  face_check.py          Comprueba que hay un rostro en cámara
+  platform_utils.py      Ratón, pantalla y procesos multiplataforma
+  minigames/             Juegos, menú, aprendizaje, entrada de mirada/cabeza
+web/
+  app.py                 Demo web (Streamlit + WebRTC)
+  arcade.py              Menú, minijuegos y tablero de llamada en OpenCV
+  nose_tracker.py        Seguimiento por nariz para la web
+  choice_panel.py        Elección de actividad tras calibrar
+  learning_panel.py      Panel del docente y reporte
+tests/                   Pruebas automatizadas
+```
 
-### Troubleshooting:
+Las carpetas `examples/`, `Windows/`, `scripts/` y `tools/` son material heredado del
+proyecto original de EyeGestures y no forman parte del flujo actual.
 
-1) some users report that `mediapipe`, `scikit-learn` or `opencv` is not installing together with `eyegestures`. To fix it, just install it with `pip`.
+## Notas para desarrollo
 
-### Missing feature or facing a bug?
+- El motor activo es **EyeGestures v4**. En la raíz hay una copia antigua (v3) del paquete;
+  los puntos de entrada (`main.py`, `minijuegos.py`, `web/app.py`, `example_v4.py`) quitan la
+  raíz de `sys.path` para que no tape al v4 instalado.
+- Los archivos de sesión usan claves en `snake_case`; la interfaz y los reportes se mantienen
+  en español.
 
-Create new [issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-an-issue) so we can tackle it!
+## Créditos y licencia
 
-### 💻 Contributors
-
-<a href="https://github.com/OWNER/REPO/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=NativeSensors/EyeGestures" />
-</a>
-
-### 💵 Support the project 
-
-We will be extremely grateful for your support: it helps to keep server running + fuels my brain with coffee. 
-
-Support project on Polar (in exchange we provide access to alphas versions!):
-
-<a href="https://polar.sh/NativeSensors"><picture><source media="(prefers-color-scheme: dark)" srcset="https://polar.sh/embed/subscribe.svg?org=NativeSensors&label=Subscribe&darkmode"><img alt="Subscribe on Polar" src="https://polar.sh/embed/subscribe.svg?org=NativeSensors&label=Subscribe"></picture></a>
-
-<picture>
-  <source
-    media="(prefers-color-scheme: dark)"
-    srcset="
-      https://api.star-history.com/svg?repos=NativeSensors/EyeGestures&type=Date&theme=dark
-    "
-  />
-  <source
-    media="(prefers-color-scheme: light)"
-    srcset="
-      https://api.star-history.com/svg?repos=NativeSensors/EyeGestures&type=Date
-    "
-  />
-  <img
-    alt="Star History Chart"
-    src="https://api.star-history.com/svg?repos=NativeSensors/EyeGestures&type=Date"
-  />
-</picture>
+- Motor de seguimiento ocular: [EyeGestures](https://github.com/NativeSensors/EyeGestures)
+  de NativeSensors.
+- Rostro y malla facial: [MediaPipe](https://mediapipe.dev/).
+- Este proyecto se distribuye con la licencia **GPL-3.0**; consulta [LICENSE](LICENSE).

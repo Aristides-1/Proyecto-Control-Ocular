@@ -28,7 +28,6 @@ def ensure_face_present(cap_obj, frames=30, threshold=0.8, min_face_ratio=0.01, 
     frame_count = 0
     close_count = 0
 
-    size_history = []
     while frame_count < frames: 
         ret, f = cap_obj.read()
         if not ret or f is None:
@@ -39,23 +38,21 @@ def ensure_face_present(cap_obj, frames=30, threshold=0.8, min_face_ratio=0.01, 
             gray, scaleFactor=1.1, minNeighbors=5, minSize=(30, 30)
         )
         frame_count += 1
-        near_confirmed = False
+        total += 1
 
         direction = "No reading"
         if len(faces) > 0:
-            detections += 1
             x, y, w, h = max(faces, key=lambda r: r[2] * r[3])
 
             face_ratio = (w * h) / (f.shape[0] * f.shape[1])
 
             if face_ratio >= min_face_ratio:
+                detections += 1
                 close_count += 1
                 direction = f"Verificando cercanía: {close_count}/{frames}"
             else:
                 close_count = 0
                 direction = "Acércate"
-
-            near_confirmed = close_count >= frames
 
         else:
             close_count = 0

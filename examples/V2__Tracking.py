@@ -55,7 +55,7 @@ else:
 cap = VideoCapture(0)
 
 try:
-    while True:
+    while cap.isOpened():
         ret, frame = cap.read()
         if not ret or frame is None:
             continue

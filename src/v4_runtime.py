@@ -63,6 +63,7 @@ def run(
     max_points=None,
     calibration_radius=DEFAULT_CALIBRATION_RADIUS,
     reuse_session=True,
+    reuse_calibration=True,
     use_zones=True,
     input_source=0,
     dwell_seconds=None,
@@ -71,6 +72,8 @@ def run(
 
     ``mode``: ``"tracking"`` (calibrate then track) or ``"calibration"``
     (calibrate and finish once the engine reports calibration is complete).
+    ``reuse_calibration=False`` starts from scratch (the UI's "nueva
+    calibración" option) while still reusing the saved zone layout.
     """
     import cv2  # noqa: F401  (kept for parity / future use)
     import pygame
@@ -105,7 +108,9 @@ def run(
             )
 
     previous_calibration = (
-        SessionStore.load_reusable_calibration_map() if reuse_session else None
+        SessionStore.load_reusable_calibration_map()
+        if (reuse_session and reuse_calibration)
+        else None
     )
     session = SessionStore(
         screen_w,
@@ -168,7 +173,7 @@ def run(
                         print(f"[v4] engine.calib_max set to {max_points}")
                     except Exception as exc:
                         print(f"[v4] could not set calib_max: {exc}")
-                if reuse_session and previous_calibration:
+                if previous_calibration:
                     replayed = 0
                     for old_point in previous_calibration:
                         try:
