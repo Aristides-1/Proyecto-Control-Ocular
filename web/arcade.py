@@ -43,7 +43,7 @@ def _ascii(text):
 
 def _stub_pygame():
     if "pygame" in sys.modules:
-        return
+        return False
     stub = types.ModuleType("pygame")
 
     class Rect:
@@ -60,10 +60,11 @@ def _stub_pygame():
 
     stub.Rect = Rect
     sys.modules["pygame"] = stub
+    return True
 
 
 def load_minigames(src_dir):
-    _stub_pygame()
+    stubbed = _stub_pygame()
     added = src_dir not in sys.path
     if added:
         sys.path.insert(0, src_dir)
@@ -72,7 +73,8 @@ def load_minigames(src_dir):
     finally:
         if added:
             sys.path.remove(src_dir)
-        sys.modules.pop("pygame", None)
+        if stubbed:
+            sys.modules.pop("pygame", None)
     return core, games
 
 
