@@ -390,6 +390,13 @@ class Arcade:
         self.w, self.h = width, height
         self.menu_top = max(72, int(height * self.MENU_TOP))
         self.footer_h = max(22, int(height * self.MENU_FOOTER))
+        self.choice_zones = self.gz.GazeZones(
+            width,
+            height,
+            layout="2x2",
+            horizontal_dividers=[0.38],
+        )
+        self.choice_picker = self.core.ZonePicker(self.choice_zones, self.MENU_DWELL)
         self.call_zones = self.gz.GazeZones(width, self.menu_top, layout="1x1")
         self.call_picker = self.core.ZonePicker(self.call_zones, self.MENU_DWELL)
         games_h = max(1, height - self.menu_top - self.footer_h)
@@ -400,6 +407,8 @@ class Arcade:
     def reset_state(self):
         self._save_learning()
         self.state = "menu"
+        self.choice_picker.reset()
+        self.choice_selected = None
         self.call_picker.reset()
         self.game_picker.reset()
         self.armed_at = None
@@ -410,12 +419,23 @@ class Arcade:
     def show_choice(self):
         self._save_learning()
         self.state = "choose"
+        self.choice_picker.reset()
+        self.choice_selected = None
         self.call_picker.reset()
         self.game_picker.reset()
         self.armed_at = None
         self.game = None
         self.callboard = None
         self.results_until = None
+
+    def choice_result(self):
+        if self.state != "choose":
+            return None
+        choice = self.choice_selected
+        if choice is None:
+            return None
+        self.choice_selected = None
+        return choice
 
     def _save_learning(self):
         if self.learning_active and self.game is not None and hasattr(self.game, "save_results"):
@@ -458,8 +478,14 @@ class Arcade:
 
     def step(self, point, now):
         if self.state == "choose":
-            self.call_picker.reset()
-            self.game_picker.reset()
+            if point is None:
+                self.choice_picker.reset()
+                return
+            zone = self.choice_picker.update(point, now)
+            if zone == 2:
+                self.choice_selected = "clasico"
+            elif zone == 3:
+                self.choice_selected = "quiz_config"
             return
         if self.state == "menu":
             if self.armed_at is None:
@@ -508,7 +534,7 @@ class Arcade:
 
     def draw(self, frame, point, now):
         if self.state == "choose":
-            return self._draw_choice(frame)
+            return self._draw_choice(frame, point)
         if self.state == "menu":
             return self._draw_menu(frame, point)
         if self.state == "call":
@@ -517,47 +543,64 @@ class Arcade:
             return self._draw_game(frame, point, now)
         return self._draw_results(frame, now)
 
-    def _draw_choice(self, frame):
+    def _draw_choice(self, frame, point):
         img = _dark(frame, 0.9)
+        header = (int(self.w * 0.05), int(self.h * 0.05), int(self.w * 0.9), int(self.h * 0.2))
+        img = _fill_rect(img, header, (25, 32, 45), 0.9)
+        cv2.rectangle(
+            img,
+            (header[0], header[1]),
+            (header[0] + header[2], header[1] + header[3]),
+            _bgr(ACCENT),
+            3,
+        )
         _text(
             img,
             "Elige una actividad",
-            (self.w // 2, int(self.h * 0.26)),
+            (self.w // 2, header[1] + int(header[3] * 0.42)),
             ACCENT,
-            1.7,
-            5,
+            1.5,
+            4,
             center=True,
-        )
-        _text_block(
-            img,
-            "1. Tablero de comunicación para habilidades especiales",
-            self.w // 2,
-            int(self.h * 0.46),
-            self.w * 0.86,
-            FG,
-            0.95,
-            2,
-        )
-        _text_block(
-            img,
-            "2. Quiz para niños con discapacidad motriz",
-            self.w // 2,
-            int(self.h * 0.58),
-            self.w * 0.86,
-            FG,
-            0.95,
-            2,
         )
         _text(
             img,
-            "Usa el panel de abajo (mouse)",
-            (self.w // 2, int(self.h * 0.82)),
+            "Mira una opcion 1.5 s para seleccionarla",
+            (self.w // 2, header[1] + int(header[3] * 0.78)),
             MUTED,
-            0.8,
+            0.75,
             2,
             center=True,
         )
-        return img
+
+        options = [
+            (2, "Tablero de comunicacion", "Frases y juegos con la mirada", ACCENT),
+            (3, "Quiz del docente", "Responde mirando las opciones", GOLD),
+        ]
+        for zone_index, title, desc, color in options:
+            zone = self.core.zone_rect(self.choice_zones, zone_index)
+            looking = self.choice_picker.zone == zone_index
+            rect = (zone["x"] + 18, zone["y"] + 14, zone["w"] - 36, zone["h"] - 28)
+            img = _fill_rect(img, rect, color, 0.34 if looking else 0.16)
+            cv2.rectangle(
+                img,
+                (rect[0], rect[1]),
+                (rect[0] + rect[2], rect[1] + rect[3]),
+                _bgr(color),
+                4,
+            )
+            cx = rect[0] + rect[2] // 2
+            cy = rect[1] + rect[3] // 2
+            _text(img, title, (cx, cy - 22), FG, 1.2, 3, center=True)
+            _text_block(img, desc, cx, cy + 34, rect[2] * 0.86, MUTED, 0.75, 2)
+            if looking:
+                _dwell_bar(
+                    img,
+                    {"x": zone["x"], "y": zone["y"], "w": zone["w"], "h": zone["h"]},
+                    self.choice_picker.progress,
+                    color,
+                )
+        return _gaze(img, point)
 
     def _draw_menu(self, frame, point):
         img = _dark(frame, 0.85)

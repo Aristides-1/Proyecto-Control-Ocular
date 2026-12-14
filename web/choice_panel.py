@@ -15,6 +15,16 @@ def _is_calibrated(stream):
     return processor is not None and getattr(processor, "calibrated", False) is True
 
 
+def _choice_result(stream):
+    processor = _processor(stream)
+    if processor is None:
+        return None
+    arcade = getattr(processor, "arcade", None)
+    if arcade is None:
+        return None
+    return arcade.choice_result()
+
+
 @st.fragment(run_every=1.0)
 def _wait_for_calibration(stream):
     if _is_calibrated(stream):
@@ -22,9 +32,17 @@ def _wait_for_calibration(stream):
     st.caption("Esperando la calibración. Las opciones aparecerán al terminar.")
 
 
-def _set_activity(activity):
-    st.session_state["activity"] = activity
-    st.rerun()
+@st.fragment(run_every=0.5)
+def _wait_for_choice(stream):
+    choice = _choice_result(stream)
+    if choice == "clasico":
+        _request_menu(stream)
+        st.session_state["activity"] = "clasico"
+        st.rerun(scope="app")
+    if choice == "quiz_config":
+        st.session_state["activity"] = "quiz_config"
+        st.rerun(scope="app")
+    st.caption("Mira una opción en el video durante 1.5 s para seleccionarla.")
 
 
 def _request_menu(stream):
@@ -60,16 +78,10 @@ def render(stream, learning_panel):
     if activity is None:
         st.subheader("Elige una actividad")
         st.caption(
-            "La mirada se usa dentro del video. Esta elección y la configuración "
-            "del quiz se pueden hacer con el mouse."
+            "Mira una de las dos opciones en el video para seleccionarla. "
+            "La configuración del quiz se hace con el mouse."
         )
-        left, right = st.columns(2)
-        if left.button(CLASSIC, width="stretch"):
-            _request_menu(stream)
-            _set_activity("clasico")
-        if right.button(QUIZ, width="stretch"):
-            _request_choice(stream)
-            _set_activity("quiz_config")
+        _wait_for_choice(stream)
         return
 
     if activity == "clasico":
@@ -80,13 +92,15 @@ def render(stream, learning_panel):
         )
         if st.button("Volver a elegir"):
             _request_choice(stream)
-            _set_activity(None)
+            st.session_state["activity"] = None
+            st.rerun()
         return
 
     if activity == "quiz_config":
         if st.button("Volver a elegir"):
             _request_choice(stream)
-            _set_activity(None)
+            st.session_state["activity"] = None
+            st.rerun()
         learning_panel.render(stream, on_start=_on_quiz_start)
         return
 
@@ -97,4 +111,5 @@ def render(stream, learning_panel):
         st.caption("Al terminar, el reporte queda guardado en el panel del docente.")
         if st.button("Terminar quiz y volver a elegir"):
             _request_choice(stream)
-            _set_activity(None)
+            st.session_state["activity"] = None
+            st.rerun()
