@@ -227,7 +227,9 @@ class SessionStore:
         extent = [xedges[0], xedges[-1], yedges[-1], yedges[0]]
 
         figure, axis = plt.subplots(figsize=(12, 7))
-        axis.imshow(heat.T, extent=extent, origin="lower", cmap="hot", alpha=0.85)
+        # La pantalla tiene y=0 arriba; con origin="upper" la fila 0 del
+        # histograma (y≈0) se dibuja arriba y el mapa no sale invertido.
+        axis.imshow(heat.T, extent=extent, origin="upper", cmap="hot", alpha=0.85)
         axis.set_xlim(0, w)
         axis.set_ylim(h, 0)
 
