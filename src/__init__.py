@@ -139,7 +139,7 @@ class EyeControlApp_TK:
         win = tk.Toplevel(self.master)
         x = math.floor((self.w - (self.w)/2))
         y = math.floor((self.h - (self.h)*0.23))
-        win.geometry(f"{x}x{y}")
+        win.geometry(f"+{x}+{y}")
         win.title("Calibración - Opciones")
 
         ttk.Label(win,text="Aviso:").pack(padx=7, pady=7)
@@ -157,12 +157,7 @@ class EyeControlApp_TK:
         self.newCalibrationVar = tk.BooleanVar(value=True)
         ttk.Checkbutton(win, variable=self.newCalibrationVar).pack(padx=7, pady=7)
 
-        face_check_path = os.path.join(os.path.dirname(__file__), "face_check.py")
-        _launch_if_exists(
-            face_check_path,
-            ["--show", "--frames", "40", "--threshold", "0.0000001"],
-            label="comprobación de rostro (face_check)",
-        )
+        self.check_face()
         if (Ver == "V2"):
             btn_start_calibration = ttk.Button(win, text="Iniciar calibración", command=lambda: self.calibrate_v2(val=True, win=win))
         elif Ver == "V3":
@@ -199,32 +194,57 @@ class EyeControlApp_TK:
         # usar Toplevel en vez de crear otra raíz Tk()
         if not win:
             win = self.sub_menu("V2")
-        
-        if self.pointsObject.get("1.0",'end-1c') and val:
-            points = int(self.pointsObject.get("1.0", 'end-1c'))
+
+        if val:
+            points = self._read_calibration_points()
+            if points is None:
+                return
             bol = self.newCalibrationVar.get()
             win.destroy()
             calib_path = os.path.join(os.path.dirname(__file__), "run_calibration_v2_pygame.py")
             _launch_if_exists(calib_path, [str(points), str(bol)], label="V2 Calibración (v4)")
-            
-        win.mainloop()
 
     def calibrate_v3(self, val=False, win=None):
 # usar Toplevel en vez de crear otra raíz Tk()
         if not win:
             win = self.sub_menu("V3")
-        
-        if self.pointsObject.get("1.0",'end-1c') and val:
+
+        if val:
+            points = self._read_calibration_points()
+            if points is None:
+                return
             bol = self.newCalibrationVar.get()
-            points = int(self.pointsObject.get("1.0", 'end-1c'))
             win.destroy()
             calib_path = os.path.join(os.path.dirname(__file__), "V3_Windows_Calibrate.py")
             _launch_if_exists(calib_path, [str(points), str(bol)], label="V3 Calibración")
-            
-        win.mainloop()
+
+    def _read_calibration_points(self):
+        """Lee y valida el número de puntos; avisa al usuario si no es válido."""
+        raw = self.pointsObject.get("1.0", "end-1c").strip()
+        try:
+            points = int(raw)
+        except ValueError:
+            messagebox.showwarning(
+                "Puntos inválidos",
+                "Escribe un número entero de puntos de calibración (por ejemplo, 20).",
+            )
+            return None
+        if points < 1:
+            messagebox.showwarning(
+                "Puntos inválidos",
+                "El número de puntos debe ser al menos 1.",
+            )
+            return None
+        return points
 
     def check_face(self):
-        pass
+        """Lanza la comprobación de rostro en otro proceso."""
+        face_check_path = os.path.join(os.path.dirname(__file__), "face_check.py")
+        return _launch_if_exists(
+            face_check_path,
+            ["--show", "--frames", "40", "--threshold", "0.0000001"],
+            label="comprobación de rostro (face_check)",
+        )
 
     # modo -> (texto del botón, explicación); el modo se pasa como --input
     MINIGAME_MODES = [
