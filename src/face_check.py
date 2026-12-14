@@ -39,6 +39,7 @@ def ensure_face_present(cap_obj, frames=30, threshold=0.8, min_face_ratio=0.01, 
             gray, scaleFactor=1.1, minNeighbors=5, minSize=(30, 30)
         )
         frame_count += 1
+        total += 1
         near_confirmed = False
 
         direction = "No reading"
