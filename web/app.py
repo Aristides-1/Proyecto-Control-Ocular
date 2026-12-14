@@ -284,11 +284,11 @@ class GazeProcessor(VideoProcessorBase):
         if self.error is not None:
             return False
         try:
-            model_path = _ensure_face_model()
             if self.mode == "nariz":
                 if self.nose is None:
-                    self.nose = nose.NoseTracker(model_path)
+                    self.nose = nose.NoseTracker(_ensure_face_model())
             elif self.gestures is None:
+                _ensure_face_model()
                 self.gestures = EyeGestures_v4()
             if self.arcade is None:
                 self.arcade = arcade.Arcade(
