@@ -386,13 +386,53 @@ class GazeProcessor(VideoProcessorBase):
         return av.VideoFrame.from_ndarray(out, format="bgr24")
 
 
+VOICE_UNLOCK_HTML = """
+<button id="voice-unlock" style="padding:6px 12px;border-radius:8px;border:1px solid #4b5563;
+  background:#1f2937;color:#f9fafb;font-size:14px;cursor:pointer;">
+  Activar voz (una vez)
+</button>
+<span id="voice-unlock-state" style="margin-left:10px;color:#9ca3af;font-size:13px;"></span>
+<script>
+(function () {
+  var host = window.parent;
+  var button = document.getElementById("voice-unlock");
+  var state = document.getElementById("voice-unlock-state");
+  button.addEventListener("click", function () {
+    var ok = false;
+    try {
+      var synth = host.speechSynthesis;
+      var Utterance = host.SpeechSynthesisUtterance;
+      if (synth && Utterance) {
+        var utterance = new Utterance(" ");
+        utterance.volume = 0;
+        synth.speak(utterance);
+        ok = true;
+      }
+    } catch (err) {}
+    try {
+      var Ctx = host.AudioContext || host.webkitAudioContext;
+      if (Ctx) {
+        var ctx = host.__servicioLlamadaAudio;
+        if (!ctx) { ctx = host.__servicioLlamadaAudio = new Ctx(); }
+        if (ctx.state === "suspended") { ctx.resume(); }
+        ok = true;
+      }
+    } catch (err) {}
+    state.textContent = ok
+      ? "Voz activada para este navegador."
+      : "No se pudo activar la voz.";
+  });
+})();
+</script>
+"""
+
+
 @st.fragment
 def _voice_activation():
     """Desbloquea el audio del navegador con un clic (Safari/Chrome)."""
-    if st.button("Activar voz (una vez)"):
-        st.session_state["voice_unlocked"] = True
-    if st.session_state.get("voice_unlocked"):
-        st.caption("Voz activada para este navegador.")
+    # El clic debe ocurrir dentro del iframe para que el navegador lo cuente
+    # como gesto de usuario al hablar con el sintetizador de la pagina.
+    _embed_html(VOICE_UNLOCK_HTML, height=56)
 
 
 def _embed_html(html, height=1):
