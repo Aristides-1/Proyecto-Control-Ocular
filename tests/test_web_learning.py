@@ -7,6 +7,7 @@ puede cambiar del menú al cuestionario del docente y guardar el resultado.
 import importlib.util
 import os
 import sys
+import types
 
 import numpy as np
 import pytest
@@ -119,3 +120,19 @@ def test_arcade_guarda_parcial_al_volver_al_menu(modules, tmp_path):
     assert saved[0]["alumno"] == "Luis"
     assert saved[0]["total"] == 1
     assert saved[0]["correctas"] == 1
+
+
+def test_load_minigames_no_borra_un_pygame_ya_importado(modules):
+    """El stub es temporal: si pygame ya estaba cargado, debe seguir ahí."""
+    arcade = modules[0]
+    fake = types.ModuleType("pygame")
+    previous = sys.modules.get("pygame")
+    sys.modules["pygame"] = fake
+    try:
+        arcade.load_minigames(SRC)
+        assert sys.modules.get("pygame") is fake
+    finally:
+        if previous is None:
+            sys.modules.pop("pygame", None)
+        else:
+            sys.modules["pygame"] = previous
