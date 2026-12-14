@@ -1,7 +1,7 @@
 """Sistema de aprendizaje: preguntas del docente y resultados del alumno.
 
-Este módulo NO usa pygame ni Tk, así que lo comparten el juego (pygame) y el
-panel del docente (Tk o web), y se puede probar sin pantalla.
+Este módulo NO usa pygame ni Streamlit, así que lo comparten el juego y el
+panel del docente web, y se puede probar sin pantalla.
 
 Archivos (carpeta ``src/sessions/aprendizaje/``, ignorada por git):
 - ``preguntas.json``   banco de preguntas + nombre del alumno que va a jugar
@@ -12,8 +12,6 @@ import csv
 import io
 import json
 import os
-import subprocess
-import sys
 import time
 
 DATA_DIR = os.path.join(
@@ -21,7 +19,6 @@ DATA_DIR = os.path.join(
 )
 BANK_FILE = "preguntas.json"
 RESULTS_FILE = "resultados.jsonl"
-PANEL_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "teacher_form.py")
 
 N_OPTIONS = 4            # el juego tiene 4 zonas: siempre 4 respuestas
 MAX_QUESTION_CHARS = 120
@@ -213,13 +210,3 @@ def export_csv(results, path):
     with open(path, "w", newline="", encoding="utf-8-sig") as fh:
         fh.write(results_csv_text(results))
     return path
-
-
-# --------------------------------------------------------------- panel docente
-def launch_teacher_panel():
-    """Abre el panel del docente en otro proceso. Devuelve el ``Popen`` o ``None``."""
-    try:
-        return subprocess.Popen([sys.executable, PANEL_SCRIPT])
-    except OSError as exc:
-        print(f"[aprendizaje] no se pudo abrir el panel del docente: {exc}")
-        return None

@@ -1,8 +1,8 @@
 """Panel del docente para la demo web: preguntas y reporte del alumno.
 
 Se apoya en ``src/minigames/learning.py`` (el mismo módulo que usa el juego)
-para validar, guardar y resumir. La interfaz es Streamlit porque el panel de
-escritorio del ZIP usa Tkinter, que no funciona dentro del servidor web.
+para validar, guardar y resumir. La interfaz es Streamlit porque Tkinter no
+funciona dentro del servidor web.
 """
 
 import json
