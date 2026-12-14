@@ -7,7 +7,7 @@ if __name__ == '__main__':
     
     cap = VideoCapture(0)
     
-    while True:
+    while cap.isOpened():
 
         ret, frame = cap.read()     
             

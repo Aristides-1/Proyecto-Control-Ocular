@@ -333,6 +333,7 @@ class GazeProcessor(VideoProcessorBase):
         except Exception:
             pass
 
+    # Por si las moscas tenias algun tipo de issue con el calibrado, miralo aquí
     def _process(self, img, width, height):
         if self.mode == "nariz":
             point, calibrating, calib_point, progress, face = self.nose.read(
@@ -365,6 +366,8 @@ class GazeProcessor(VideoProcessorBase):
     def recv(self, frame):
         img = frame.to_ndarray(format="bgr24")
         height, width = img.shape[:2]
+
+        img = cv2.flip(img, 1)
 
         if not self._ensure_engine(width, height):
             out = img.copy()
