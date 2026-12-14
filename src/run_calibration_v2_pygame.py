@@ -27,10 +27,26 @@ def _parse_max_points(args):
         return None
 
 
+def _parse_new_calibration(args):
+    if len(args) < 2:
+        return True
+    value = str(args[1]).strip().lower()
+    return value not in {"false", "0", "no", "off"}
+
+
 def main():
-    max_points = _parse_max_points(sys.argv[1:])
-    print("[route] run_calibration_v2_pygame -> v4_runtime.run_calibration()")
-    return run_calibration(mode="calibration", max_points=max_points)
+    args = sys.argv[1:]
+    max_points = _parse_max_points(args)
+    new_calibration = _parse_new_calibration(args)
+    print(
+        "[route] run_calibration_v2_pygame -> v4_runtime.run_calibration() "
+        f"(nueva={new_calibration})"
+    )
+    return run_calibration(
+        mode="calibration",
+        max_points=max_points,
+        reuse_calibration=not new_calibration,
+    )
 
 
 if __name__ == "__main__":
