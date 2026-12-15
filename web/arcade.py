@@ -378,8 +378,8 @@ class Arcade:
     CHOSEN_HINTS = {
         "clasico": "Mira una tarjeta del menu 1.5 s para empezar.",
         "quiz_config": (
-            "El panel para configurar el quiz esta debajo del video: escribe "
-            "las preguntas con el mouse y pulsa 'Iniciar quiz'."
+            "La actividad ya esta elegida. Configura el quiz en el panel y "
+            "pulsa 'Iniciar quiz'; el video volvera para que el alumno juegue."
         ),
     }
 

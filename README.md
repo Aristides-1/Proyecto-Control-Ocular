@@ -54,8 +54,10 @@ Cuatro juegos controlados con la mirada, también disponibles desde `minijuegos.
 - Al mirar una tarjeta 1.5 s el video confirma la elección ("Actividad elegida: …") y la
   mirada deja de elegir; sobre el video queda la barra **Actividad elegida** con el botón
   **Volver a elegir**.
-- El panel de la actividad elegida (por ejemplo, la configuración del quiz) aparece debajo
-  del video y se maneja con el mouse.
+- El panel de la actividad elegida se maneja con el mouse: el del quiz aparece en primer
+  plano (el video se oculta) y el del tablero queda bajo el video.
+- La cámara sigue conectada mientras se configura el quiz: al pulsar **Iniciar quiz con
+  este alumno** el video vuelve sin recalibrar y el alumno responde mirando las tarjetas.
 - **Servicio de llamada**: tablero de frases grandes ("Tengo sed", "Necesito ayuda", "Sí",
   "No"...). Al mirar una frase se anuncia en voz alta con el sintetizador del navegador y se
   repite cada 3 s hasta mirar **Desactivar llamada**; así la persona puede apartar la mirada.

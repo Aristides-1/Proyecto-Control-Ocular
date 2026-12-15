@@ -10,6 +10,16 @@ LABELS = {
     "quiz_running": "Quiz en curso",
 }
 
+# El video se oculta con CSS (no se deja de dibujar el componente): así la
+# cámara y la calibración siguen vivas mientras se configura el quiz.
+VIDEO_KEY = "zona_video"
+VIDEO_HIDE_CSS = f"<style>.st-key-{VIDEO_KEY} {{display: none;}}</style>"
+
+
+def ocultar_video(activity):
+    """¿Hay que esconder el video? Solo mientras se configura el quiz."""
+    return activity == "quiz_config"
+
 
 def render_status():
     """Barra sobre el video: qué actividad está activa y cómo cambiarla."""
@@ -126,8 +136,9 @@ def render(stream, learning_panel):
 
     if activity == "quiz_config":
         st.success(
-            "Elegiste el Quiz del docente. Configúralo aquí abajo con el mouse "
-            "y pulsa «Iniciar quiz con este alumno»."
+            "Elegiste el Quiz del docente. Configúralo aquí y pulsa «Iniciar "
+            "quiz con este alumno»: el video volverá para que el alumno "
+            "responda mirando las tarjetas."
         )
         if st.button("Volver a elegir"):
             _request_choice(stream)

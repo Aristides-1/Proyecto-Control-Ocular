@@ -145,12 +145,13 @@ class _FakeStream:
         self.video_processor = _FakeProcessor(arcade)
 
 
-def test_el_panel_ignora_la_eleccion_si_el_video_ya_confirmo(modules):
-    """Al pulsar 'Volver a elegir' la elección anterior no debe rebotar."""
-    panel = _load(
-        "web_test_choice_panel", os.path.join(ROOT, "web", "choice_panel.py")
-    )
+@pytest.fixture(scope="module")
+def panel():
+    return _load("web_test_choice_panel", os.path.join(ROOT, "web", "choice_panel.py"))
 
+
+def test_el_panel_ignora_la_eleccion_si_el_video_ya_confirmo(panel):
+    """Al pulsar 'Volver a elegir' la elección anterior no debe rebotar."""
     arcade = _FakeArcade()
     stream = _FakeStream(arcade)
     assert panel._choice_result(stream) == "quiz_config"
@@ -162,3 +163,13 @@ def test_el_panel_ignora_la_eleccion_si_el_video_ya_confirmo(modules):
 
     assert panel._choice_result(_FakeStream(None)) is None
     assert panel._choice_result(object()) is None
+
+
+def test_el_video_solo_se_oculta_al_configurar_el_quiz(panel):
+    assert panel.ocultar_video("quiz_config") is True
+    assert panel.ocultar_video(None) is False
+    assert panel.ocultar_video("clasico") is False
+    # Durante el quiz el video vuelve: el alumno responde mirándolo.
+    assert panel.ocultar_video("quiz_running") is False
+    # La regla CSS debe apuntar a la misma clave con la que se dibuja el video.
+    assert f".st-key-{panel.VIDEO_KEY}" in panel.VIDEO_HIDE_CSS

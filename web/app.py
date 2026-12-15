@@ -516,15 +516,19 @@ def main():
     mode = "nariz" if mode_label.startswith("Nariz") else "ojos"
     reset_count = st.session_state.get("reset_count", 0)
 
+    if choice_panel.ocultar_video(st.session_state.get("activity")):
+        st.markdown(choice_panel.VIDEO_HIDE_CSS, unsafe_allow_html=True)
+
     choice_panel.render_status()
 
-    stream = webrtc_streamer(
-        key=f"gaze-{mode}-{reset_count}",
-        video_processor_factory=functools.partial(GazeProcessor, mode),
-        rtc_configuration=RTC_CONFIGURATION,
-        media_stream_constraints={"video": True, "audio": False},
-        async_processing=True,
-    )
+    with st.container(key=choice_panel.VIDEO_KEY):
+        stream = webrtc_streamer(
+            key=f"gaze-{mode}-{reset_count}",
+            video_processor_factory=functools.partial(GazeProcessor, mode),
+            rtc_configuration=RTC_CONFIGURATION,
+            media_stream_constraints={"video": True, "audio": False},
+            async_processing=True,
+        )
 
     with st.sidebar:
         playing = getattr(stream.state, "playing", False)
