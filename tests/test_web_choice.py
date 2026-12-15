@@ -209,15 +209,25 @@ def test_clasico_saca_el_video_de_la_pantalla_de_eleccion(panel):
     stream = _FakeStream(_FakeArcadeState("choose"))
     assert panel._sincronizar_clasico(stream) is True
     assert stream.video_processor.request_menu is True
+    # El procesador lo recuerda: al recalibrar entra directo al menú.
+    assert stream.video_processor.activity == "clasico"
 
     # El video ya está confirmando la elección: también se lleva al menú.
     confirmando = _FakeStream(_FakeArcadeState("chosen"))
     assert panel._sincronizar_clasico(confirmando) is True
     assert confirmando.video_processor.request_menu is True
 
-    # Si ya está en el menú o jugando, no se toca.
+    # Si ya está en el menú o jugando, no se toca el estado actual.
     assert panel._sincronizar_clasico(_FakeStream(_FakeArcadeState("menu"))) is False
     assert panel._sincronizar_clasico(_FakeStream(_FakeArcadeState("game"))) is False
+
+
+def test_volver_a_elegir_olvida_la_actividad_del_procesador(panel):
+    stream = _FakeStream(_FakeArcadeState("menu"))
+    stream.video_processor.activity = "clasico"
+    panel._request_choice(stream)
+    assert stream.video_processor.request_choice is True
+    assert stream.video_processor.activity is None
 
 
 def test_aplicar_actividad_de_la_portada_no_pide_elegir(panel, monkeypatch):

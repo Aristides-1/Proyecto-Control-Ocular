@@ -101,18 +101,6 @@ def _wait_for_choice(stream):
     st.caption("Mira una opción en el video durante 1.5 s para seleccionarla.")
 
 
-@st.fragment(run_every=1.0)
-def _vigilar_clasico(stream):
-    """Mantiene el video en el menú clásico mientras esa actividad esté fijada.
-
-    Cubre el caso de reiniciar la calibración: el video vuelve a la pantalla
-    de elección al calibrar y este vigilante lo devuelve al menú sin que el
-    tutor tenga que elegir otra vez.
-    """
-    if st.session_state.get("activity") == "clasico":
-        _sincronizar_clasico(stream)
-
-
 def _request_menu(stream):
     processor = _processor(stream)
     if processor is not None:
@@ -123,6 +111,8 @@ def _request_choice(stream):
     processor = _processor(stream)
     if processor is not None:
         processor.request_choice = True
+        # La próxima calibración sí debe volver a preguntar la actividad.
+        processor.activity = None
 
 
 def _sincronizar_clasico(stream):
@@ -132,6 +122,10 @@ def _sincronizar_clasico(stream):
     Si la portada ya decidió "clásico", esa pantalla no debe quedarse: se pide
     el menú clásico. Devuelve ``True`` si hubo que corregirlo.
     """
+    processor = _processor(stream)
+    if processor is not None:
+        # El procesador recuerda la actividad: al recalibrar entra directo.
+        processor.activity = "clasico"
     if _arcade_state(stream) not in ("choose", "chosen"):
         return False
     _request_menu(stream)
@@ -187,7 +181,7 @@ def render(stream, learning_panel):
     if activity == "clasico":
         # La portada ya eligió este perfil: el video no debe quedarse en la
         # pantalla de elección (por ejemplo si calibró después de pulsar).
-        _vigilar_clasico(stream)
+        _sincronizar_clasico(stream)
         st.success("Modo clásico activo.")
         st.caption(
             "En el video tienes las 5 opciones: Servicio de llamada, Topo, "

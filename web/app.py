@@ -270,8 +270,9 @@ def _draw_calibration(frame, calib_point, progress=None, hint=None):
 
 
 class GazeProcessor(VideoProcessorBase):
-    def __init__(self, mode):
+    def __init__(self, mode, initial_activity=None):
         self.mode = mode
+        self.activity = initial_activity
         self.gestures = None
         self.nose = None
         self.arcade = None
@@ -355,7 +356,12 @@ class GazeProcessor(VideoProcessorBase):
             return out
         if not self.calibrated:
             self.calibrated = True
-            self.arcade.show_choice()
+            if self.activity == "clasico":
+                # La portada ya eligió el tablero: no se pasa por la pantalla
+                # de elección (la mirada no vuelve a preguntar).
+                self.arcade.reset_state()
+            else:
+                self.arcade.show_choice()
         if self.learning_request is not None:
             request, self.learning_request = self.learning_request, None
             self.arcade.start_learning(*request)
@@ -530,7 +536,11 @@ def main():
     with st.container(key=choice_panel.VIDEO_KEY):
         stream = webrtc_streamer(
             key=f"gaze-{mode}-{reset_count}",
-            video_processor_factory=functools.partial(GazeProcessor, mode),
+            video_processor_factory=functools.partial(
+                GazeProcessor,
+                mode,
+                initial_activity=st.session_state.get("activity"),
+            ),
             rtc_configuration=RTC_CONFIGURATION,
             media_stream_constraints={"video": True, "audio": False},
             async_processing=True,
