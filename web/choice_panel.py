@@ -32,10 +32,22 @@ def video_css(ocultar):
 
 
 def ocultar_ahora():
-    """Ocultar solo si la cámara sigue viva; si no, deja el video a la vista."""
-    return ocultar_video(st.session_state.get("activity")) and bool(
-        st.session_state.get("video_vivo", False)
+    """Ocultar solo si la cámara sigue viva y ya se calibro.
+
+    Durante la calibración el video debe verse (el círculo azul), aunque el
+    perfil elegido sea el quiz: se oculta justo al terminar.
+    """
+    return (
+        ocultar_video(st.session_state.get("activity"))
+        and bool(st.session_state.get("video_vivo", False))
+        and bool(st.session_state.get("calibrado", False))
     )
+
+
+def sincronizar_video(stream):
+    """Anota si hay cámara y si ya calibró, antes de pintar el CSS del video."""
+    st.session_state["video_vivo"] = _processor(stream) is not None
+    st.session_state["calibrado"] = _is_calibrated(stream)
 
 
 def render_status():
@@ -150,7 +162,6 @@ def render(stream, learning_panel):
         _request_choice(stream)
 
     processor = _processor(stream)
-    st.session_state["video_vivo"] = processor is not None
     if processor is None:
         st.info("Inicia la cámara para continuar.")
         # Si la cámara se reconecta, el panel del docente sigue disponible:

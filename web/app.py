@@ -356,12 +356,12 @@ class GazeProcessor(VideoProcessorBase):
             return out
         if not self.calibrated:
             self.calibrated = True
-            if self.activity == "clasico":
-                # La portada ya eligió el tablero: no se pasa por la pantalla
-                # de elección (la mirada no vuelve a preguntar).
-                self.arcade.reset_state()
-            else:
+            if self.activity is None:
+                # Sin actividad fijada, la mirada aún debe elegirla.
                 self.arcade.show_choice()
+            else:
+                # La portada ya decidió: se entra directo a su panel.
+                self.arcade.reset_state()
         if self.learning_request is not None:
             request, self.learning_request = self.learning_request, None
             self.arcade.start_learning(*request)
@@ -484,6 +484,14 @@ def main():
         intro.render()
         return
 
+    # La actividad de la portada se fija antes de crear el video: así el
+    # procesador nace sabiendo a dónde ir y no pasa por la pantalla de
+    # elección al terminar de calibrar (eso producía un parpadeo de 1 s).
+    pendiente = st.session_state.get("actividad_inicial")
+    if pendiente is not None and st.session_state.get("activity") is None:
+        st.session_state["activity"] = pendiente
+        st.session_state.pop("actividad_inicial", None)
+
     st.title("Control ocular")
     st.caption(
         "Seguimiento continuo con la webcam del navegador. Calibra mirando el "
@@ -545,6 +553,11 @@ def main():
             media_stream_constraints={"video": True, "audio": False},
             async_processing=True,
         )
+
+    # Guarda cámara y calibración ANTES de decidir el CSS: sin esto el estilo
+    # del video llegaría un run tarde. No pinta nada, así que no altera la
+    # estructura anterior al componente.
+    choice_panel.sincronizar_video(stream)
 
     # El estilo va siempre detrás del video y siempre presente: cambiar la
     # estructura anterior al componente lo remonta y tumba la calibración.

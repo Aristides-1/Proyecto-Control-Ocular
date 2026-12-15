@@ -190,6 +190,7 @@ def test_ocultar_ahora_necesita_video_vivo(panel, monkeypatch):
 
     estado["activity"] = "quiz_config"
     estado["video_vivo"] = True
+    estado["calibrado"] = True
     assert panel.ocultar_ahora() is True
     # Si la cámara se cayó no se oculta: hay que poder pulsar START.
     estado["video_vivo"] = False
@@ -197,6 +198,37 @@ def test_ocultar_ahora_necesita_video_vivo(panel, monkeypatch):
     estado["video_vivo"] = True
     estado["activity"] = None
     assert panel.ocultar_ahora() is False
+
+
+def test_el_video_se_ve_mientras_calibra(panel, monkeypatch):
+    """El círculo de calibración no se puede tapar (afecta a nariz y ojos)."""
+    estado = {}
+    monkeypatch.setattr(panel.st, "session_state", estado, raising=False)
+    estado["activity"] = "quiz_config"
+    estado["video_vivo"] = True
+    estado["calibrado"] = False
+    assert panel.ocultar_ahora() is False
+
+    estado["calibrado"] = True
+    assert panel.ocultar_ahora() is True
+
+
+def test_sincronizar_video_anota_camara_y_calibracion(panel, monkeypatch):
+    estado = {}
+    monkeypatch.setattr(panel.st, "session_state", estado, raising=False)
+
+    class _Calibrado:
+        calibrated = True
+        arcade = None
+
+    class _Stream:
+        video_processor = _Calibrado()
+
+    panel.sincronizar_video(_Stream())
+    assert estado == {"video_vivo": True, "calibrado": True}
+
+    panel.sincronizar_video(None)
+    assert estado == {"video_vivo": False, "calibrado": False}
 
 
 class _FakeArcadeState:
