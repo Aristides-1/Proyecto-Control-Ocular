@@ -31,6 +31,25 @@ def ocultar_video(activity):
     return activity == "quiz_config"
 
 
+VIDEO_ESPERANDO_QUIZ = (
+    "Calibracion completa",
+    "Configura el quiz en el panel",
+)
+
+
+def mensaje_video(activity, learning_active):
+    """Líneas a dibujar en el video mientras el quiz aún no juega.
+
+    Entre el fin de la calibración y el panel del docente hay un instante en
+    que el video todavía se ve: sin este mensaje se colaba el menú clásico
+    (minijuegos y servicio de llamada). Devuelve ``None`` cuando el video
+    debe seguir dibujando la actividad normal.
+    """
+    if activity == "quiz_config" and not learning_active:
+        return VIDEO_ESPERANDO_QUIZ
+    return None
+
+
 def video_css(ocultar):
     """Regla CSS del video. Se emite siempre, con contenido distinto.
 

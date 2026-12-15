@@ -359,12 +359,21 @@ class GazeProcessor(VideoProcessorBase):
             if self.activity is None:
                 # Sin actividad fijada, la mirada aún debe elegirla.
                 self.arcade.show_choice()
-            else:
-                # La portada ya decidió: se entra directo a su panel.
+            elif self.activity != "quiz_config":
+                # La portada ya decidió: se entra directo a su panel. Con el
+                # quiz no se muestra el menú clásico: su panel está abajo.
                 self.arcade.reset_state()
         if self.learning_request is not None:
             request, self.learning_request = self.learning_request, None
             self.arcade.start_learning(*request)
+        espera = choice_panel.mensaje_video(
+            self.activity, getattr(self.arcade, "learning_active", False)
+        )
+        if espera is not None:
+            out = img.copy()
+            _draw_text(out, espera[0], (0, 200, 0))
+            _draw_text(out, espera[1], (200, 200, 200), y=85)
+            return out
         gaze_point = (float(point[0]), float(point[1]))
         now = time.monotonic()
         self.arcade.step(gaze_point, now)

@@ -165,6 +165,15 @@ def test_el_panel_ignora_la_eleccion_si_el_video_ya_confirmo(panel):
     assert panel._choice_result(object()) is None
 
 
+def test_el_video_espera_al_quiz_sin_mostrar_el_menu(panel):
+    """Entre calibrar y configurar el quiz no debe verse el menú clásico."""
+    assert panel.mensaje_video("quiz_config", False) is not None
+    # Durante el quiz el video sí juega: se dibuja la actividad normal.
+    assert panel.mensaje_video("quiz_config", True) is None
+    assert panel.mensaje_video("clasico", False) is None
+    assert panel.mensaje_video(None, False) is None
+
+
 def test_el_video_solo_se_oculta_al_configurar_el_quiz(panel):
     assert panel.ocultar_video("quiz_config") is True
     assert panel.ocultar_video(None) is False
