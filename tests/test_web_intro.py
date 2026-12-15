@@ -71,5 +71,7 @@ def test_el_css_apunta_a_los_contenedores_de_la_portada(intro):
 
 
 def test_el_titulo_y_la_indicacion_son_los_pedidos(intro):
-    assert intro.TITULO.startswith("Sistema de movimiento faciales")
+    assert intro.TITULO == (
+        "Sistema de movimientos faciales para personas con habilidades especiales"
+    )
     assert "tutor de los pacientes" in intro.SUBTITULO

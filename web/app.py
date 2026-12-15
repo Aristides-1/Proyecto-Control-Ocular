@@ -469,7 +469,7 @@ def _voice_bridge(stream):
 
 def main():
     st.set_page_config(
-        page_title="Control ocular - Demo",
+        page_title=intro.TITULO,
         page_icon="👁",
         layout="wide",
     )
@@ -478,12 +478,11 @@ def main():
         intro.render()
         return
 
-    st.title("Demo de control ocular")
+    st.title("Control ocular")
     st.caption(
         "Seguimiento continuo con la webcam del navegador. Calibra mirando el "
-        "punto (ojos) o apuntando con la nariz (cabeza); al terminar eliges "
-        "entre el menú clásico y el Quiz del docente, que se manejan mirando "
-        "las zonas del video."
+        "punto (ojos) o apuntando con la nariz (cabeza); al terminar entras "
+        "directo a la actividad elegida, que se maneja mirando el video."
     )
 
     with st.sidebar:
@@ -503,8 +502,8 @@ def main():
         else:
             st.caption("Calibracion de ojos: mira el circulo azul hasta que termine.")
         st.caption(
-            "Tras calibrar: elige Tablero de comunicación o Quiz; el panel de "
-            "configuración se usa con el mouse."
+            "Tras calibrar entras a la actividad elegida en la portada; su "
+            "panel se usa con el mouse."
         )
         st.caption(
             "Si hay varias camaras, elige la externa en 'SELECT DEVICE' "

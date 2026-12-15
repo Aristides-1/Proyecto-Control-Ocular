@@ -7,7 +7,7 @@ la actividad elegida pendiente hasta que termine la calibración.
 
 import streamlit as st
 
-TITULO = "Sistema de movimiento faciales para personas con habilidades especiales"
+TITULO = "Sistema de movimientos faciales para personas con habilidades especiales"
 SUBTITULO = "Ingrese la opción, por favor, tutor de los pacientes."
 
 OPCIONES = (
