@@ -334,12 +334,39 @@ def test_clasico_saca_el_video_de_la_pantalla_de_eleccion(panel):
     assert panel._sincronizar_clasico(_FakeStream(_FakeArcadeState("game"))) is False
 
 
-def test_volver_a_elegir_olvida_la_actividad_del_procesador(panel):
-    stream = _FakeStream(_FakeArcadeState("menu"))
-    stream.video_processor.activity = "clasico"
-    panel._request_choice(stream)
-    assert stream.video_processor.request_choice is True
-    assert stream.video_processor.activity is None
+def test_volver_a_elegir_regresa_a_la_portada(panel, monkeypatch):
+    estado = {
+        "empezar": True,
+        "activity": "clasico",
+        "actividad_inicial": "clasico",
+        "quiz_resultado": {"alumno": "Ana"},
+        "quiz_empezado": True,
+        "quiz_student": "Ana",
+        "reset_count": 2,
+        "otra_clave": "se conserva",
+    }
+    consulta = {"perfil": "clasico"}
+    monkeypatch.setattr(panel.st, "session_state", estado, raising=False)
+    monkeypatch.setattr(panel.st, "query_params", consulta, raising=False)
+
+    panel._volver_a_portada()
+
+    # El perfil se olvida y el siguiente run dibuja la portada otra vez.
+    assert estado == {"reset_count": 3, "otra_clave": "se conserva"}
+    # Sin ?perfil= una recarga ya no reentra al perfil anterior.
+    assert consulta == {}
+
+
+def test_volver_a_elegir_sin_perfil_en_la_url(panel, monkeypatch):
+    estado = {"activity": "quiz_config"}
+    consulta = {}
+    monkeypatch.setattr(panel.st, "session_state", estado, raising=False)
+    monkeypatch.setattr(panel.st, "query_params", consulta, raising=False)
+
+    panel._volver_a_portada()
+
+    assert estado == {"reset_count": 1}
+    assert consulta == {}
 
 
 def test_aplicar_actividad_de_la_portada_no_pide_elegir(panel, monkeypatch):

@@ -14,6 +14,17 @@ LABELS = {
 # cámara y la calibración siguen vivas mientras se configura el quiz.
 VIDEO_KEY = "zona_video"
 
+# Estado que pertenece al perfil elegido en la portada. Al volver a la portada
+# se olvida para que el tutor pueda escoger otro paciente desde cero.
+CLAVES_PERFIL = (
+    "empezar",
+    "activity",
+    "actividad_inicial",
+    "quiz_resultado",
+    "quiz_empezado",
+    "quiz_student",
+)
+
 
 def ocultar_video(activity):
     """¿Hay que esconder el video? Solo mientras se configura el quiz."""
@@ -157,14 +168,6 @@ def _request_menu(stream):
         processor.request_menu = True
 
 
-def _request_choice(stream):
-    processor = _processor(stream)
-    if processor is not None:
-        processor.request_choice = True
-        # La próxima calibración sí debe volver a preguntar la actividad.
-        processor.activity = None
-
-
 def _sincronizar_clasico(stream):
     """Saca el video de la pantalla de elección si la actividad ya está fijada.
 
@@ -197,6 +200,20 @@ def _on_quiz_start(student):
     st.rerun()
 
 
+def _volver_a_portada():
+    """Olvida el perfil elegido y deja la portada a la vista.
+
+    También borra ``?perfil=`` de la URL: si se quedara, el siguiente run
+    entraría directo al panel en vez de mostrar la elección de paciente.
+    """
+    for clave in CLAVES_PERFIL:
+        st.session_state.pop(clave, None)
+    if st.query_params.get("perfil") is not None:
+        del st.query_params["perfil"]
+    # Un paciente nuevo se calibra de nuevo: la próxima entrada usa otro video.
+    st.session_state["reset_count"] = st.session_state.get("reset_count", 0) + 1
+
+
 def _volver_a_preguntas(stream):
     """Cancela el quiz (si sigue) y deja el panel del docente a la vista."""
     _request_menu(stream)
@@ -205,9 +222,6 @@ def _volver_a_preguntas(stream):
 
 
 def render(stream, learning_panel):
-    if st.session_state.pop("volver_a_elegir", False):
-        _request_choice(stream)
-
     processor = _processor(stream)
     if processor is None:
         st.info("Inicia la cámara para continuar.")
@@ -246,8 +260,7 @@ def render(stream, learning_panel):
             "Atrapa, Memoria y Quiz. Mira una tarjeta 1.5 s."
         )
         if st.button("Volver a elegir"):
-            _request_choice(stream)
-            st.session_state["activity"] = None
+            _volver_a_portada()
             st.rerun()
         return
 
@@ -270,8 +283,7 @@ def render(stream, learning_panel):
                 st.session_state.pop("quiz_resultado", None)
                 st.rerun()
         if st.button("Volver a elegir"):
-            _request_choice(stream)
-            st.session_state["activity"] = None
+            _volver_a_portada()
             st.rerun()
         learning_panel.render(stream, on_start=_on_quiz_start)
         return
