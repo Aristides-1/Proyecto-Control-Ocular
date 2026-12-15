@@ -171,5 +171,29 @@ def test_el_video_solo_se_oculta_al_configurar_el_quiz(panel):
     assert panel.ocultar_video("clasico") is False
     # Durante el quiz el video vuelve: el alumno responde mirándolo.
     assert panel.ocultar_video("quiz_running") is False
-    # La regla CSS debe apuntar a la misma clave con la que se dibuja el video.
-    assert f".st-key-{panel.VIDEO_KEY}" in panel.VIDEO_HIDE_CSS
+
+
+def test_la_regla_css_apunta_al_contenedor_del_video(panel):
+    oculto = panel.video_css(True)
+    visible = panel.video_css(False)
+    # La regla debe usar la misma clave con la que se dibuja el video.
+    assert f".st-key-{panel.VIDEO_KEY}" in oculto
+    assert "display: none" in oculto
+    # Al mostrarlo se deja que el CSS de Streamlit decida (no se fuerza otro valor).
+    assert "display: revert" in visible
+    assert "display: none" not in visible
+
+
+def test_ocultar_ahora_necesita_video_vivo(panel, monkeypatch):
+    estado = {}
+    monkeypatch.setattr(panel.st, "session_state", estado, raising=False)
+
+    estado["activity"] = "quiz_config"
+    estado["video_vivo"] = True
+    assert panel.ocultar_ahora() is True
+    # Si la cámara se cayó no se oculta: hay que poder pulsar START.
+    estado["video_vivo"] = False
+    assert panel.ocultar_ahora() is False
+    estado["video_vivo"] = True
+    estado["activity"] = None
+    assert panel.ocultar_ahora() is False

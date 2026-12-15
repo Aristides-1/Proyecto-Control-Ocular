@@ -13,7 +13,6 @@ LABELS = {
 # El video se oculta con CSS (no se deja de dibujar el componente): así la
 # cámara y la calibración siguen vivas mientras se configura el quiz.
 VIDEO_KEY = "zona_video"
-VIDEO_HIDE_CSS = f"<style>.st-key-{VIDEO_KEY} {{display: none;}}</style>"
 
 
 def ocultar_video(activity):
@@ -21,19 +20,35 @@ def ocultar_video(activity):
     return activity == "quiz_config"
 
 
+def video_css(ocultar):
+    """Regla CSS del video. Se emite siempre, con contenido distinto.
+
+    No se puede insertar ni quitar este bloque: si cambia el número de
+    elementos anteriores al video, Streamlit vuelve a montar el componente,
+    se cierra la sesión WebRTC y se pierden la cámara y la calibración.
+    """
+    display = "none" if ocultar else "revert"
+    return f"<style>.st-key-{VIDEO_KEY} {{display: {display};}}</style>"
+
+
+def ocultar_ahora():
+    """Ocultar solo si la cámara sigue viva; si no, deja el video a la vista."""
+    return ocultar_video(st.session_state.get("activity")) and bool(
+        st.session_state.get("video_vivo", False)
+    )
+
+
 def render_status():
-    """Barra sobre el video: qué actividad está activa y cómo cambiarla."""
+    """Barra sobre el video: qué actividad está activa.
+
+    Debe pintar siempre un único elemento para no desplazar el video.
+    """
     activity = st.session_state.get("activity")
     label = LABELS.get(activity)
     if label is None:
-        st.caption("Actividad: mira una de las dos tarjetas del video durante 1.5 s.")
-        return
-    left, right = st.columns([4, 1])
-    left.markdown(f"**Actividad elegida:** {label}")
-    if right.button("Volver a elegir", key="barra_volver_a_elegir"):
-        st.session_state["activity"] = None
-        st.session_state["volver_a_elegir"] = True
-        st.rerun()
+        st.markdown("**Actividad:** mira una de las dos tarjetas del video durante 1.5 s.")
+    else:
+        st.markdown(f"**Actividad elegida:** {label}")
 
 
 def _processor(stream):
@@ -103,11 +118,14 @@ def render(stream, learning_panel):
         _request_choice(stream)
 
     processor = _processor(stream)
+    st.session_state["video_vivo"] = processor is not None
     if processor is None:
         st.info("Inicia la cámara para continuar.")
-        return
-
-    if not _is_calibrated(stream):
+        # Si la cámara se reconecta, el panel del docente sigue disponible:
+        # así no se borra la configuración del quiz a medio escribir.
+        if st.session_state.get("activity") != "quiz_config":
+            return
+    elif not _is_calibrated(stream):
         st.session_state["activity"] = None
         _wait_for_calibration(stream)
         return

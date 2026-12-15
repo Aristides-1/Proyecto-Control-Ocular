@@ -516,9 +516,6 @@ def main():
     mode = "nariz" if mode_label.startswith("Nariz") else "ojos"
     reset_count = st.session_state.get("reset_count", 0)
 
-    if choice_panel.ocultar_video(st.session_state.get("activity")):
-        st.markdown(choice_panel.VIDEO_HIDE_CSS, unsafe_allow_html=True)
-
     choice_panel.render_status()
 
     with st.container(key=choice_panel.VIDEO_KEY):
@@ -529,6 +526,13 @@ def main():
             media_stream_constraints={"video": True, "audio": False},
             async_processing=True,
         )
+
+    # El estilo va siempre detrás del video y siempre presente: cambiar la
+    # estructura anterior al componente lo remonta y tumba la calibración.
+    st.markdown(
+        choice_panel.video_css(choice_panel.ocultar_ahora()),
+        unsafe_allow_html=True,
+    )
 
     with st.sidebar:
         playing = getattr(stream.state, "playing", False)

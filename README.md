@@ -51,13 +51,13 @@ Cuatro juegos controlados con la mirada, también disponibles desde `minijuegos.
 - Al terminar la calibración se elige una actividad:
   - **Tablero de comunicación** para habilidades especiales.
   - **Quiz** para personas con discapacidad motriz.
-- Al mirar una tarjeta 1.5 s el video confirma la elección ("Actividad elegida: …") y la
-  mirada deja de elegir; sobre el video queda la barra **Actividad elegida** con el botón
-  **Volver a elegir**.
+- Al mirar una tarjeta 1.5 s el video confirma la elección y la mirada deja de elegir; bajo
+  el video se indica la **Actividad elegida** y hay un botón **Volver a elegir**.
 - El panel de la actividad elegida se maneja con el mouse: el del quiz aparece en primer
   plano (el video se oculta) y el del tablero queda bajo el video.
 - La cámara sigue conectada mientras se configura el quiz: al pulsar **Iniciar quiz con
   este alumno** el video vuelve sin recalibrar y el alumno responde mirando las tarjetas.
+  Ocultar el video no corta la cámara: el componente sigue montado y solo se oculta con CSS.
 - **Servicio de llamada**: tablero de frases grandes ("Tengo sed", "Necesito ayuda", "Sí",
   "No"...). Al mirar una frase se anuncia en voz alta con el sintetizador del navegador y se
   repite cada 3 s hasta mirar **Desactivar llamada**; así la persona puede apartar la mirada.
