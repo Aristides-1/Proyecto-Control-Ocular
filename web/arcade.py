@@ -372,8 +372,8 @@ class Arcade:
     MENU_TOP = 0.24
     MENU_FOOTER = 0.065
     CHOSEN_TITLES = {
-        "clasico": "Tablero de comunicacion",
-        "quiz_config": "Quiz del docente",
+        "clasico": "Tablero de comunicacion y videojuegos",
+        "quiz_config": "Quiz docente",
     }
     CHOSEN_HINTS = {
         "clasico": "Mira una tarjeta del menu 1.5 s para empezar.",
@@ -393,6 +393,8 @@ class Arcade:
         self.game = None
         self.callboard = None
         self.learning_active = False
+        # Resumen de la última partida del quiz del docente (lo lee el panel).
+        self.last_quiz = None
         self.resize(width, height)
 
     def resize(self, width, height):
@@ -465,6 +467,13 @@ class Arcade:
                 self.game.save_results()
             except OSError:
                 pass
+            # Resumen para el panel: el alumno y sus aciertos.
+            self.last_quiz = {
+                "alumno": getattr(self.game, "student", ""),
+                "correctas": int(getattr(self.game, "score", 0)),
+                "total": len(getattr(self.game, "questions", []) or []),
+                "resumen": self.game.summary() if hasattr(self.game, "summary") else "",
+            }
         self.learning_active = False
 
     def _back_to_menu(self, now):
@@ -481,6 +490,7 @@ class Arcade:
         if self.learning_game_cls is None:
             raise RuntimeError("Sistema de aprendizaje no disponible")
         self._save_learning()
+        self.last_quiz = None
         self.callboard = None
         self.game = self.learning_game_cls(
             self.w,

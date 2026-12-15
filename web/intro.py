@@ -63,13 +63,21 @@ CSS = """
 """
 
 
+CLAVES = tuple(opcion[0] for opcion in OPCIONES)
+
+
+def es_perfil(clave):
+    """¿La clave corresponde a un perfil de la portada?"""
+    return clave in CLAVES
+
+
 def iniciar(estado, clave):
     """Marca la app como iniciada y deja pendiente la actividad elegida.
 
     ``estado`` es ``st.session_state`` (o un dict en las pruebas). Devuelve
     ``False`` si la clave no corresponde a ninguna opción de la portada.
     """
-    if clave not in {opcion[0] for opcion in OPCIONES}:
+    if not es_perfil(clave):
         return False
     estado["empezar"] = True
     estado["actividad_inicial"] = clave
@@ -90,6 +98,9 @@ def render():
             with columna:
                 if st.button(etiqueta, key=f"portada_{clave}", width="stretch"):
                     iniciar(st.session_state, clave)
+                    # El perfil queda en la URL: si el navegador recarga, no
+                    # se vuelve a la portada y el panel sigue a la vista.
+                    st.query_params["perfil"] = clave
                     st.rerun()
                 st.caption(ayuda)
 

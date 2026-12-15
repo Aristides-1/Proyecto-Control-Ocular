@@ -73,6 +73,25 @@ def _arcade_state(stream):
     return getattr(arcade, "state", None)
 
 
+def _arcade(stream):
+    processor = _processor(stream)
+    return getattr(processor, "arcade", None) if processor is not None else None
+
+
+def _quiz_status(arcade, empezado):
+    """Estado del quiz del docente visto desde el panel.
+
+    - ``en-curso``: el video está jugando.
+    - ``terminado``: jugó y ya salió de la pantalla del juego.
+    - ``esperando``: aún no llegó la orden al hilo del video.
+    """
+    if arcade is None:
+        return "sin-camara"
+    if getattr(arcade, "learning_active", False) or getattr(arcade, "state", None) == "game":
+        return "en-curso"
+    return "terminado" if empezado else "esperando"
+
+
 def _is_calibrated(stream):
     processor = _processor(stream)
     return processor is not None and getattr(processor, "calibrated", False) is True
@@ -111,6 +130,25 @@ def _wait_for_choice(stream):
         st.session_state["activity"] = "quiz_config"
         st.rerun(scope="app")
     st.caption("Mira una opción en el video durante 1.5 s para seleccionarla.")
+
+
+@st.fragment(run_every=1.0)
+def _vigilar_quiz(stream):
+    """Al terminar el quiz, guarda el resumen y vuelve al panel del docente."""
+    arcade = _arcade(stream)
+    empezado = st.session_state.get("quiz_empezado", False)
+    estado = _quiz_status(arcade, empezado)
+    if estado == "en-curso":
+        st.session_state["quiz_empezado"] = True
+        return
+    if estado != "terminado":
+        return
+    resultado = getattr(arcade, "last_quiz", None)
+    if resultado:
+        st.session_state["quiz_resultado"] = resultado
+    st.session_state["activity"] = "quiz_config"
+    st.session_state["quiz_empezado"] = False
+    st.rerun(scope="app")
 
 
 def _request_menu(stream):
@@ -153,8 +191,17 @@ def _aplicar_actividad(stream, clave):
 
 def _on_quiz_start(student):
     st.session_state["quiz_student"] = student
+    st.session_state["quiz_empezado"] = False
+    st.session_state.pop("quiz_resultado", None)
     st.session_state["activity"] = "quiz_running"
     st.rerun()
+
+
+def _volver_a_preguntas(stream):
+    """Cancela el quiz (si sigue) y deja el panel del docente a la vista."""
+    _request_menu(stream)
+    st.session_state["activity"] = "quiz_config"
+    st.session_state["quiz_empezado"] = False
 
 
 def render(stream, learning_panel):
@@ -210,6 +257,18 @@ def render(stream, learning_panel):
             "quiz con este alumno»: el video volverá para que el alumno "
             "responda mirando las tarjetas."
         )
+        resultado = st.session_state.get("quiz_resultado")
+        if resultado:
+            alumno = resultado.get("alumno") or "El alumno"
+            total = resultado.get("total", 0)
+            correctas = resultado.get("correctas", 0)
+            st.info(
+                f"**Quiz terminado.** {alumno}: {correctas} de {total} "
+                f"aciertos."
+            )
+            if st.button("Ocultar resumen"):
+                st.session_state.pop("quiz_resultado", None)
+                st.rerun()
         if st.button("Volver a elegir"):
             _request_choice(stream)
             st.session_state["activity"] = None
@@ -221,8 +280,12 @@ def render(stream, learning_panel):
         student = st.session_state.get("quiz_student", "")
         who = f" para {student}" if student else ""
         st.success(f"Quiz en curso{who}. El alumno responde mirando el video.")
-        st.caption("Al terminar, el reporte queda guardado en el panel del docente.")
-        if st.button("Terminar quiz y volver a elegir"):
-            _request_choice(stream)
-            st.session_state["activity"] = None
+        st.caption(
+            "Al terminar, el resumen con el nombre y los aciertos aparecerá "
+            "aquí y volverás a las preguntas del docente."
+        )
+        _vigilar_quiz(stream)
+        if st.button("Cancelar quiz y volver a las preguntas"):
+            _volver_a_preguntas(stream)
             st.rerun()
+        return

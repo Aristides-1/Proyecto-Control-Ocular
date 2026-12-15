@@ -480,9 +480,16 @@ def main():
         layout="wide",
     )
     if not st.session_state.get("empezar"):
-        # Portada: el tutor elige el perfil antes de encender la cámara.
-        intro.render()
-        return
+        perfil = st.query_params.get("perfil")
+        if intro.es_perfil(perfil):
+            # Recarga o redespliegue con el perfil en la URL: se entra directo
+            # a su panel en vez de volver a la portada.
+            st.session_state["empezar"] = True
+            st.session_state["activity"] = perfil
+        else:
+            # Portada: el tutor elige el perfil antes de encender la cámara.
+            intro.render()
+            return
 
     # La actividad de la portada se fija antes de crear el video: así el
     # procesador nace sabiendo a dónde ir y no pasa por la pantalla de

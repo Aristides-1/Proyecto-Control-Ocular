@@ -62,6 +62,13 @@ def test_iniciar_rechaza_una_actividad_desconocida(intro):
     assert estado == {}
 
 
+def test_es_perfil_reconoce_solo_las_opciones_de_la_portada(intro):
+    assert intro.es_perfil("clasico") is True
+    assert intro.es_perfil("quiz_config") is True
+    assert intro.es_perfil("otra_cosa") is False
+    assert intro.es_perfil(None) is False
+
+
 def test_el_css_apunta_a_los_contenedores_de_la_portada(intro):
     assert ".st-key-portada" in intro.CSS
     assert ".st-key-portada-titulo" in intro.CSS

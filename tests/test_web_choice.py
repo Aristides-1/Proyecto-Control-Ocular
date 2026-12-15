@@ -231,6 +231,86 @@ def test_sincronizar_video_anota_camara_y_calibracion(panel, monkeypatch):
     assert estado == {"video_vivo": False, "calibrado": False}
 
 
+def test_el_panel_sabe_cuando_termino_el_quiz(panel):
+    class _EnCurso:
+        state = "game"
+        learning_active = True
+
+    class _Terminado:
+        state = "results"
+        learning_active = False
+
+    assert panel._quiz_status(_EnCurso(), False) == "en-curso"
+    assert panel._quiz_status(_Terminado(), True) == "terminado"
+    # Antes de que el hilo del video arranque, no se puede dar por terminado.
+    assert panel._quiz_status(_Terminado(), False) == "esperando"
+    assert panel._quiz_status(None, True) == "sin-camara"
+
+
+def test_volver_a_preguntas_deja_el_panel_docente(panel, monkeypatch):
+    estado = {"activity": "quiz_running", "quiz_empezado": True}
+    monkeypatch.setattr(panel.st, "session_state", estado, raising=False)
+    stream = _FakeStream(_FakeArcadeState("game"))
+
+    panel._volver_a_preguntas(stream)
+
+    assert estado["activity"] == "quiz_config"
+    assert estado["quiz_empezado"] is False
+    assert stream.video_processor.request_menu is True
+
+
+class _FakeLearningGame:
+    student = "Ana"
+    score = 3
+    questions = ["q1", "q2", "q3", "q4"]
+
+    def save_results(self):
+        return {"alumno": "Ana"}
+
+    def summary(self):
+        return "3 de 4 correctas"
+
+
+def test_el_arcade_guarda_el_resumen_del_quiz(modules):
+    _arcade_mod, app = _arcade(modules)
+    app.game = _FakeLearningGame()
+    app.learning_active = True
+
+    app._save_learning()
+
+    assert app.last_quiz == {
+        "alumno": "Ana",
+        "correctas": 3,
+        "total": 4,
+        "resumen": "3 de 4 correctas",
+    }
+
+
+class _FakeLearningCls:
+    def __init__(self, w, h, rng, questions=None, student=None, data_dir=None):
+        self.student = student
+        self.score = 0
+        self.questions = list(questions or [])
+
+    def save_results(self):
+        return None
+
+    def summary(self):
+        return ""
+
+
+def test_iniciar_otro_quiz_olvida_el_resumen_anterior(modules):
+    _arcade_mod, app = _arcade(modules)
+    app.learning_game_cls = _FakeLearningCls
+    app.last_quiz = {"alumno": "Ana", "correctas": 3, "total": 4, "resumen": ""}
+
+    app.start_learning(["p1", "p2"], "Luis")
+
+    assert app.last_quiz is None
+    assert app.state == "game"
+    assert app.game.student == "Luis"
+
+
 class _FakeArcadeState:
     def __init__(self, state):
         self.state = state
