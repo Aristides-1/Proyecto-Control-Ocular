@@ -50,14 +50,14 @@ class MinigamesActivity : AppCompatActivity() {
         calibration.load(this)
         gameView.calibrated = calibration.fitted
         backButton.setOnClickListener {
-            if (gameView.currentGame() != null) {
-                gameView.backToMenu()
-            } else {
+            if (gameView.isAtChoice()) {
                 finish()
+            } else {
+                gameView.backToMenu()
             }
         }
         statusText.text = if (calibration.fitted) {
-            "Mira un juego durante 1.5 s"
+            "Mira una actividad 1.5 s para seleccionarla"
         } else {
             "Calibra en Eye Motion para mejorar la precisión"
         }
@@ -125,12 +125,7 @@ class MinigamesActivity : AppCompatActivity() {
         val mapped = calibration.map(sample.rawX, sample.rawY)
         runOnUiThread {
             gameView.onGaze(mapped.first, mapped.second, now)
-            val game = gameView.currentGame()
-            statusText.text = when {
-                game == null -> "Mira un juego durante 1.5 s"
-                game.finished -> game.summary()
-                else -> "${game.title} · ${game.summary()}"
-            }
+            statusText.text = gameView.statusLabel()
         }
     }
 

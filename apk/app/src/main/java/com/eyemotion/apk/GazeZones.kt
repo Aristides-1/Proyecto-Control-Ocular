@@ -46,6 +46,11 @@ class GazeZones(
         horizontalDividers = sanitize(horizontalDividers, rows)
     }
 
+    fun setDividers(vertical: FloatArray? = null, horizontal: FloatArray? = null) {
+        verticalDividers = sanitize(vertical, cols)
+        horizontalDividers = sanitize(horizontal, rows)
+    }
+
     fun cycleLayout(): String {
         val names = LAYOUT_ORDER
         val next = names[(names.indexOf(layout) + 1) % names.size]
