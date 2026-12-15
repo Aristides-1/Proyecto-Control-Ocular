@@ -516,6 +516,8 @@ def main():
     mode = "nariz" if mode_label.startswith("Nariz") else "ojos"
     reset_count = st.session_state.get("reset_count", 0)
 
+    choice_panel.render_status()
+
     stream = webrtc_streamer(
         key=f"gaze-{mode}-{reset_count}",
         video_processor_factory=functools.partial(GazeProcessor, mode),

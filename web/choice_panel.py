@@ -4,6 +4,26 @@ import streamlit as st
 
 CLASSIC = "Tablero de comunicación para habilidades especiales"
 QUIZ = "Quiz para niños con discapacidad motriz"
+LABELS = {
+    "clasico": "Tablero de comunicación",
+    "quiz_config": "Quiz del docente",
+    "quiz_running": "Quiz en curso",
+}
+
+
+def render_status():
+    """Barra sobre el video: qué actividad está activa y cómo cambiarla."""
+    activity = st.session_state.get("activity")
+    label = LABELS.get(activity)
+    if label is None:
+        st.caption("Actividad: mira una de las dos tarjetas del video durante 1.5 s.")
+        return
+    left, right = st.columns([4, 1])
+    left.markdown(f"**Actividad elegida:** {label}")
+    if right.button("Volver a elegir", key="barra_volver_a_elegir"):
+        st.session_state["activity"] = None
+        st.session_state["volver_a_elegir"] = True
+        st.rerun()
 
 
 def _processor(stream):
@@ -21,6 +41,11 @@ def _choice_result(stream):
         return None
     arcade = getattr(processor, "arcade", None)
     if arcade is None:
+        return None
+    # Solo vale mientras el video siga en la pantalla de elección: así, al
+    # pulsar "Volver a elegir", la elección anterior no se vuelve a tomar por
+    # error antes de que el video reaccione.
+    if getattr(arcade, "state", None) != "choose":
         return None
     return arcade.choice_result()
 
@@ -64,6 +89,9 @@ def _on_quiz_start(student):
 
 
 def render(stream, learning_panel):
+    if st.session_state.pop("volver_a_elegir", False):
+        _request_choice(stream)
+
     processor = _processor(stream)
     if processor is None:
         st.info("Inicia la cámara para continuar.")
@@ -78,8 +106,8 @@ def render(stream, learning_panel):
     if activity is None:
         st.subheader("Elige una actividad")
         st.caption(
-            "Mira una de las dos opciones en el video para seleccionarla. "
-            "La configuración del quiz se hace con el mouse."
+            "Mira una de las dos opciones en el video para seleccionarla; el "
+            "panel de la actividad aparecerá justo debajo del video."
         )
         _wait_for_choice(stream)
         return
@@ -97,6 +125,10 @@ def render(stream, learning_panel):
         return
 
     if activity == "quiz_config":
+        st.success(
+            "Elegiste el Quiz del docente. Configúralo aquí abajo con el mouse "
+            "y pulsa «Iniciar quiz con este alumno»."
+        )
         if st.button("Volver a elegir"):
             _request_choice(stream)
             st.session_state["activity"] = None

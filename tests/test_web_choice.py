@@ -1,0 +1,164 @@
+"""Pruebas de la elección de actividad por mirada (pantalla posterior a calibrar).
+
+No usan cámara ni Streamlit: simulan la mirada sobre las dos tarjetas y
+comprueban que la elección se confirma, que la mirada deja de cambiarla y que
+volver a elegir la descarta.
+"""
+
+import importlib.util
+import os
+import sys
+
+import numpy as np
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "src")
+W, H = 640, 480
+DT = 0.05
+
+
+def _load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(scope="module")
+def modules():
+    if SRC not in sys.path:
+        sys.path.insert(0, SRC)
+    gz = _load("web_test_gaze_zones_choice", os.path.join(SRC, "gaze_zones.py"))
+    arcade = _load("web_test_arcade_choice", os.path.join(ROOT, "web", "arcade.py"))
+    core, games = arcade.load_minigames(SRC)
+    return arcade, gz, core, games
+
+
+def _arcade(modules):
+    arcade, gz, core, games = modules
+    return arcade, arcade.Arcade(gz, core, games, W, H)
+
+
+def _mirar(app, zone, seconds=2.0, start=0.0):
+    """Mantiene la mirada en una zona hasta que se dispara la elección."""
+    point = app.choice_zones.zone_center(zone)
+    now = start
+    while now < start + seconds:
+        app.step(point, now)
+        now += DT
+    return now
+
+
+def test_mirar_el_quiz_confirma_la_eleccion(modules):
+    _arcade_mod, app = _arcade(modules)
+    app.show_choice()
+
+    now = _mirar(app, 3)
+    assert app.choice_result() == "quiz_config"
+    assert app.state == "chosen"
+
+    frame = np.zeros((H, W, 3), np.uint8)
+    out = app.draw(frame, app.choice_zones.zone_center(3), now)
+    assert out.shape == frame.shape
+    # La pantalla de confirmación se dibuja: cambia el frame negro.
+    assert out.any()
+
+
+def test_volver_a_elegir_rearma_la_pantalla(modules):
+    _arcade_mod, app = _arcade(modules)
+    app.show_choice()
+    _mirar(app, 2)
+
+    assert app.choice_result() == "clasico"
+    # Ya está confirmada: no se repite hasta volver a la pantalla de elección.
+    assert app.choice_result() is None
+
+    app.show_choice()
+    assert app.state == "choose"
+    _mirar(app, 3, start=10.0)
+    assert app.choice_result() == "quiz_config"
+
+
+def test_tras_elegir_la_mirada_no_cambia_la_actividad(modules):
+    _arcade_mod, app = _arcade(modules)
+    app.show_choice()
+    _mirar(app, 3)
+    assert app.choice_result() == "quiz_config"
+
+    # Mirar la otra tarjeta ya no cambia nada: sigue el quiz.
+    _mirar(app, 2, start=10.0)
+    assert app.state == "chosen"
+    assert app.chosen == "quiz_config"
+    assert app.choice_result() is None
+
+
+def test_la_mirada_se_descarta_una_vez_confirmada(modules):
+    _arcade_mod, app = _arcade(modules)
+    app.show_choice()
+    point = app.choice_zones.zone_center(3)
+
+    now = 0.0
+    elegido = None
+    while elegido is None and now < 5:
+        app.step(point, now)
+        elegido = app.choice_result()
+        now += DT
+
+    assert elegido == "quiz_config"
+    # Ya no se repite la elección en la siguiente lectura ni al seguir mirando.
+    assert app.choice_result() is None
+    app.step(point, now)
+    assert app.choice_selected is None
+
+
+def test_reset_state_descarta_la_confirmacion(modules):
+    _arcade_mod, app = _arcade(modules)
+    app.show_choice()
+    _mirar(app, 2)
+    assert app.choice_result() == "clasico"
+
+    app.reset_state()
+    assert app.state == "menu"
+    assert app.choice_result() is None
+    assert app.chosen is None
+
+
+class _FakeArcade:
+    def __init__(self, state="choose", pending="quiz_config"):
+        self.state = state
+        self.pending = pending
+
+    def choice_result(self):
+        value, self.pending = self.pending, None
+        return value
+
+
+class _FakeProcessor:
+    def __init__(self, arcade):
+        self.arcade = arcade
+
+
+class _FakeStream:
+    def __init__(self, arcade):
+        self.video_processor = _FakeProcessor(arcade)
+
+
+def test_el_panel_ignora_la_eleccion_si_el_video_ya_confirmo(modules):
+    """Al pulsar 'Volver a elegir' la elección anterior no debe rebotar."""
+    panel = _load(
+        "web_test_choice_panel", os.path.join(ROOT, "web", "choice_panel.py")
+    )
+
+    arcade = _FakeArcade()
+    stream = _FakeStream(arcade)
+    assert panel._choice_result(stream) == "quiz_config"
+
+    # El video ya pasó a la pantalla de confirmación: no se acepta otra lectura
+    # aunque la elección siga guardada.
+    arcade.state = "chosen"
+    assert panel._choice_result(stream) is None
+
+    assert panel._choice_result(_FakeStream(None)) is None
+    assert panel._choice_result(object()) is None
