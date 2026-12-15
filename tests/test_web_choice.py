@@ -197,3 +197,41 @@ def test_ocultar_ahora_necesita_video_vivo(panel, monkeypatch):
     estado["video_vivo"] = True
     estado["activity"] = None
     assert panel.ocultar_ahora() is False
+
+
+class _FakeArcadeState:
+    def __init__(self, state):
+        self.state = state
+
+
+def test_clasico_saca_el_video_de_la_pantalla_de_eleccion(panel):
+    """Si la portada eligió 'clásico', las tarjetas del video no deben quedarse."""
+    stream = _FakeStream(_FakeArcadeState("choose"))
+    assert panel._sincronizar_clasico(stream) is True
+    assert stream.video_processor.request_menu is True
+
+    # El video ya está confirmando la elección: también se lleva al menú.
+    confirmando = _FakeStream(_FakeArcadeState("chosen"))
+    assert panel._sincronizar_clasico(confirmando) is True
+    assert confirmando.video_processor.request_menu is True
+
+    # Si ya está en el menú o jugando, no se toca.
+    assert panel._sincronizar_clasico(_FakeStream(_FakeArcadeState("menu"))) is False
+    assert panel._sincronizar_clasico(_FakeStream(_FakeArcadeState("game"))) is False
+
+
+def test_aplicar_actividad_de_la_portada_no_pide_elegir(panel, monkeypatch):
+    estado = {}
+    monkeypatch.setattr(panel.st, "session_state", estado, raising=False)
+
+    stream = _FakeStream(_FakeArcadeState("choose"))
+    panel._aplicar_actividad(stream, "clasico")
+    assert estado["activity"] == "clasico"
+    assert stream.video_processor.request_menu is True
+
+    # Con el quiz no se pide el menú: su panel aparece bajo el video oculto.
+    estado.clear()
+    stream = _FakeStream(_FakeArcadeState("choose"))
+    panel._aplicar_actividad(stream, "quiz_config")
+    assert estado["activity"] == "quiz_config"
+    assert not hasattr(stream.video_processor, "request_menu")

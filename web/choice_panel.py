@@ -55,6 +55,12 @@ def _processor(stream):
     return getattr(stream, "video_processor", None)
 
 
+def _arcade_state(stream):
+    processor = _processor(stream)
+    arcade = getattr(processor, "arcade", None) if processor is not None else None
+    return getattr(arcade, "state", None)
+
+
 def _is_calibrated(stream):
     processor = _processor(stream)
     return processor is not None and getattr(processor, "calibrated", False) is True
@@ -95,6 +101,18 @@ def _wait_for_choice(stream):
     st.caption("Mira una opción en el video durante 1.5 s para seleccionarla.")
 
 
+@st.fragment(run_every=1.0)
+def _vigilar_clasico(stream):
+    """Mantiene el video en el menú clásico mientras esa actividad esté fijada.
+
+    Cubre el caso de reiniciar la calibración: el video vuelve a la pantalla
+    de elección al calibrar y este vigilante lo devuelve al menú sin que el
+    tutor tenga que elegir otra vez.
+    """
+    if st.session_state.get("activity") == "clasico":
+        _sincronizar_clasico(stream)
+
+
 def _request_menu(stream):
     processor = _processor(stream)
     if processor is not None:
@@ -105,6 +123,26 @@ def _request_choice(stream):
     processor = _processor(stream)
     if processor is not None:
         processor.request_choice = True
+
+
+def _sincronizar_clasico(stream):
+    """Saca el video de la pantalla de elección si la actividad ya está fijada.
+
+    Al terminar de calibrar el video entra siempre en la pantalla de elección.
+    Si la portada ya decidió "clásico", esa pantalla no debe quedarse: se pide
+    el menú clásico. Devuelve ``True`` si hubo que corregirlo.
+    """
+    if _arcade_state(stream) not in ("choose", "chosen"):
+        return False
+    _request_menu(stream)
+    return True
+
+
+def _aplicar_actividad(stream, clave):
+    """Fija la actividad elegida en la portada y apunta el video a ella."""
+    st.session_state["activity"] = clave
+    if clave == "clasico":
+        _sincronizar_clasico(stream)
 
 
 def _on_quiz_start(student):
@@ -126,7 +164,8 @@ def render(stream, learning_panel):
         if st.session_state.get("activity") != "quiz_config":
             return
     elif not _is_calibrated(stream):
-        st.session_state["activity"] = None
+        # Al recalibrar se conserva el perfil elegido en la portada: borrarlo
+        # obligaba a elegir otra vez después de "Reiniciar calibracion".
         _wait_for_calibration(stream)
         return
 
@@ -135,7 +174,7 @@ def render(stream, learning_panel):
         pendiente = st.session_state.pop("actividad_inicial", None)
         if pendiente is not None:
             # El tutor ya eligió el perfil en la portada: no se vuelve a preguntar.
-            st.session_state["activity"] = pendiente
+            _aplicar_actividad(stream, pendiente)
             st.rerun()
         st.subheader("Elige una actividad")
         st.caption(
@@ -146,6 +185,9 @@ def render(stream, learning_panel):
         return
 
     if activity == "clasico":
+        # La portada ya eligió este perfil: el video no debe quedarse en la
+        # pantalla de elección (por ejemplo si calibró después de pulsar).
+        _vigilar_clasico(stream)
         st.success("Modo clásico activo.")
         st.caption(
             "En el video tienes las 5 opciones: Servicio de llamada, Topo, "
