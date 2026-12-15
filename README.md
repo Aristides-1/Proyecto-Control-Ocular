@@ -48,7 +48,10 @@ Cuatro juegos controlados con la mirada, también disponibles desde `minijuegos.
 
 ### Demo web (Streamlit)
 - La cámara del navegador llega por **WebRTC**; todo el procesamiento ocurre en el servidor.
-- Al terminar la calibración se elige una actividad:
+- **Portada** antes de encender la cámara: el tutor elige *Personas con discapacidad severa*
+  (tablero) o *Test para niños con discapacidad motriz* (quiz); tras calibrar la app entra
+  directo en esa actividad.
+- Al terminar la calibración se elige una actividad (si no se eligió en la portada):
   - **Tablero de comunicación** para habilidades especiales.
   - **Quiz** para personas con discapacidad motriz.
 - Al mirar una tarjeta 1.5 s el video confirma la elección y la mirada deja de elegir; bajo

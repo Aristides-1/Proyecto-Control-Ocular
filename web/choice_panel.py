@@ -132,6 +132,11 @@ def render(stream, learning_panel):
 
     activity = st.session_state.get("activity")
     if activity is None:
+        pendiente = st.session_state.pop("actividad_inicial", None)
+        if pendiente is not None:
+            # El tutor ya eligió el perfil en la portada: no se vuelve a preguntar.
+            st.session_state["activity"] = pendiente
+            st.rerun()
         st.subheader("Elige una actividad")
         st.caption(
             "Mira una de las dos opciones en el video para seleccionarla; el "

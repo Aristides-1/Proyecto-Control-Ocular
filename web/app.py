@@ -202,6 +202,7 @@ learning_panel = _load_module(
 choice_panel = _load_module(
     "web_choice_panel", os.path.join(ROOT, "web", "choice_panel.py")
 )
+intro = _load_module("web_intro", "intro.py")
 
 from eyeGestures import EyeGestures_v4
 
@@ -467,7 +468,16 @@ def _voice_bridge(stream):
 
 
 def main():
-    st.set_page_config(page_title="Control ocular - Demo", layout="wide")
+    st.set_page_config(
+        page_title="Control ocular - Demo",
+        page_icon="👁",
+        layout="wide",
+    )
+    if not st.session_state.get("empezar"):
+        # Portada: el tutor elige el perfil antes de encender la cámara.
+        intro.render()
+        return
+
     st.title("Demo de control ocular")
     st.caption(
         "Seguimiento continuo con la webcam del navegador. Calibra mirando el "
