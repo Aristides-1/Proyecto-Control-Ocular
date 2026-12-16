@@ -1,96 +1,335 @@
 # Eye Motion · Control ocular y acceso por mirada
 
-Aplicación de accesibilidad que permite manejar una interfaz con la **mirada** o con el
-**movimiento de la cabeza**. Está pensada para personas con **discapacidad motriz** que no
-pueden usar el mouse o el teclado con comodidad: mirar una zona grande de la pantalla durante
-un instante equivale a hacer clic.
+Aplicación de accesibilidad para controlar una interfaz con la **mirada** (EyeGestures v4) o con el **movimiento de cabeza/nariz** (MediaPipe). Está pensada para personas con discapacidad motriz: mantener la mirada sobre una zona grande durante un tiempo (*dwell*) equivale a hacer clic.
 
-El seguimiento de ojos usa [EyeGestures](https://github.com/NativeSensors/EyeGestures) v4
-(motor Rust) con la cámara web. El proyecto incluye una **app de escritorio** (Tkinter +
-Pygame) y una **demo web** (Streamlit + WebRTC), además de minijuegos, un tablero de
-comunicación con voz y un sistema de aprendizaje con panel para el docente.
+Incluye una **app de escritorio** (Tkinter + Pygame) y una **demo web** (Streamlit + WebRTC), además de minijuegos, un tablero de comunicación con voz y un sistema de aprendizaje con panel docente.
 
-## Funcionalidades principales
+## Funcionamiento del proyecto
 
-### Seguimiento y calibración
-- Dos modos de entrada: **ojos** (EyeGestures v4) y **cabeza/nariz** (MediaPipe FaceLandmarker,
-  más estable con lentes o si la persona se mueve).
-- Calibración guiada mirando un punto azul, o apuntando con la nariz en el modo cabeza.
-- Opción de **crear una calibración nueva** o reutilizar la última guardada.
-- **Zonas de mirada (Gaze Zones / Sticky Targets)**: la pantalla se divide en zonas grandes y
-  mirar una zona durante un tiempo (*dwell*) dispara la acción. Es mucho más tolerante a los
-  errores de calibración que perseguir un píxel exacto.
-- Asistente de zonas para cambiar el diseño (4, 8 o 9 zonas), el *dwell* y los divisores
-  arrastrando las líneas.
+### 1. Adquisición / ingreso de datos (interfaz de entrada)
 
-### App de escritorio
-- Calibrar y seguir la mirada con el motor v4 (los botones V2/V3 se conservan por
-  compatibilidad, pero ambos usan v4 por dentro).
-- Estadísticas, sesiones y mapas de calor.
-- Acceso a la carpeta de datos de la última sesión.
-- Lanzamiento de los minijuegos con elección de modo: **Ojos**, **Cabeza** o **Mouse** (prueba
-  sin cámara).
-- En escritorio, el **cursor real** del sistema se mueve a la zona que se mira.
+La señal de entrada principal es **video en tiempo real** desde una cámara web (sensor de imagen). El sistema procesa frames BGR y obtiene una coordenada de interacción en pantalla.
 
-### Minijuegos
-Cuatro juegos controlados con la mirada, también disponibles desde `minijuegos.py`:
+#### 1.1 Entrada de video por cámara (escritorio)
 
-| Juego | Objetivo |
-| --- | --- |
-| **Topo** | Mirar al topo antes de que huya |
-| **Memoria** | Repetir la secuencia de colores |
-| **Quiz** | Elegir la respuesta correcta entre cuatro |
-| **Atrapa** | Coger frutas y esquivar bombas con la canasta |
+`src/minigames/gaze_input.py` abre la cámara con OpenCV y valida que entregue frames (evita quedarse colgado si no hay permiso/cámara):
 
-- Diseños de zona configurables (`2x2`, `2x4`, `3x3`).
-- Récords guardados y mapa de calor de cada partida.
-- Modo prueba con el mouse, sin cámara.
+```python
+# src/minigames/gaze_input.py
+class Camera:
+    def __init__(self, index=0, timeout=5.0):
+        if sys.platform.startswith("win"):
+            self.cap = cv2.VideoCapture(index, cv2.CAP_DSHOW)
+        else:
+            self.cap = cv2.VideoCapture(index)
+        if self.cap is None or not self.cap.isOpened():
+            raise CameraError("No se pudo abrir la cámara ...")
+        ok, frame = self.cap.read()  # valida entrega real de imagen
+```
 
-### Demo web (Streamlit)
-- La cámara del navegador llega por **WebRTC**; todo el procesamiento ocurre en el servidor.
-- Al terminar la calibración se elige una actividad:
-  - **Tablero de comunicación** para habilidades especiales.
-  - **Quiz** para personas con discapacidad motriz.
-- **Servicio de llamada**: tablero de frases grandes ("Tengo sed", "Necesito ayuda", "Sí",
-  "No"...). Al mirar una frase se anuncia en voz alta con el sintetizador del navegador y se
-  repite cada 3 s hasta mirar **Desactivar llamada**; así la persona puede apartar la mirada.
-  Incluye el botón **Activar voz (una vez)** para desbloquear el audio del navegador.
-- Menú con el Servicio de llamada y los cuatro minijuegos dibujados sobre el video.
-- Botón **Volver al menú** sin recalibrar y **Reiniciar calibración**.
-- En la web solo se resalta la zona mirada dentro del video: no se mueve el cursor del
-  sistema.
+El runtime v4 (`src/v4_runtime.py`) captura frames y los envía al motor de mirada:
 
-### Sistema de aprendizaje (panel del docente)
-- El docente crea preguntas con cuatro respuestas y marca la correcta, o carga preguntas de
-  ejemplo.
-- Banco de preguntas en JSON: se puede **importar y exportar**.
-- Nombre del alumno/a que va a jugar.
-- El alumno responde el quiz **mirando una de las cuatro tarjetas**.
-- **Reporte** con partidas, respuestas, porcentaje de aciertos, segundos por respuesta,
-  preguntas que más cuestan y descarga en CSV.
-- Los resultados se guardan en el servidor y se pueden filtrar por alumno/a.
+```python
+# src/v4_runtime.py
+from eyeGestures.utils import VideoCapture
+cap = VideoCapture(input_source)
+...
+ret, frame = cap.read()
+point, is_calibrating, calib_point = gestures.step(frame, screen_w, screen_h)
+```
 
-### Sesiones y datos
-Cada sesión se guarda en `src/sessions/<id>/` con:
-- `data.csv`: muestras de mirada.
-- `session.json`: metadatos, calibración y zonas.
-- `heatmap.png`: mapa de calor de la sesión.
+#### 1.2 Entrada de video por navegador (web, WebRTC)
 
-También se conservan `reusable_calibration_map.json` y `reusable_zones.json` para la
-siguiente calibración, los récords de los minijuegos y, en `src/sessions/aprendizaje/`,
-`preguntas.json` y `resultados.jsonl` del sistema de aprendizaje.
+En la demo web, la cámara del navegador llega por WebRTC al servidor. `web/app.py` convierte el frame a BGR, lo espeja y lo procesa:
+
+```python
+# web/app.py
+class GazeProcessor(VideoProcessorBase):
+    def recv(self, frame):
+        img = frame.to_ndarray(format="bgr24")
+        img = cv2.flip(img, 1)
+        out = self._process(img, width, height)
+        return av.VideoFrame.from_ndarray(out, format="bgr24")
+```
+
+#### 1.3 Verificación de rostro (validación de entrada)
+
+`src/face_check.py` comprueba que exista un rostro suficientemente cercano usando Haar Cascade (OpenCV) sobre frames en escala de grises:
+
+```python
+# src/face_check.py
+face_cascade = cv2.CascadeClassifier(cascade_path)
+ret, f = cap_obj.read()
+gray = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
+faces = face_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(30, 30))
+face_ratio = (w * h) / (f.shape[0] * f.shape[1])
+if face_ratio >= min_face_ratio:
+    detections += 1
+```
+
+Esto reduce falsos positivos cuando no hay usuario frente a la cámara.
+
+#### 1.4 Modo ojos: estimación de mirada (sensor visual + EyeGestures v4)
+
+El frame se entrega a `EyeGestures_v4`, que devuelve el punto estimado, si está calibrando y el objetivo de calibración:
+
+```python
+# src/v4_runtime.py
+gestures = EyeGestures_v4(calibration_radius=calibration_radius)
+point, is_calibrating, calib_point = gestures.step(frame, screen_w, screen_h)
+```
+
+Durante la calibración se registran objetivos y se puede reutilizar calibración previa (puntos guardados) en el motor:
+
+```python
+# src/v4_runtime.py
+for old_point in previous_calibration:
+    engine.add_calibration_point(float(old_point[0]), float(old_point[1]))
+...
+if is_calibrating:
+    calibration_points.append([calib_x, calib_y])  # nuevo target
+```
+
+La app web usa el mismo flujo (`gestures.step(img, width, height)`) y muestra el círculo de calibración hasta completar.
+
+#### 1.5 Modo cabeza/nariz: entrada por landmarks faciales (MediaPipe)
+
+Alternativa cuando la mirada es inestable (lentes/movimiento). Se detectan landmarks faciales y se calcula una señal de nariz relativa al tamaño de la cara:
+
+```python
+# web/nose_tracker.py (equivalente al modo cabeza)
+NOSE, LEFT_CHEEK, RIGHT_CHEEK, FOREHEAD, CHIN = 1, 234, 454, 10, 152
+
+def head_signal(landmarks):
+    nose = landmarks[NOSE]
+    left, right = landmarks[LEFT_CHEEK], landmarks[RIGHT_CHEEK]
+    top, bottom = landmarks[FOREHEAD], landmarks[CHIN]
+    face_w = abs(right[0] - left[0]) or 1e-6
+    face_h = abs(bottom[1] - top[1]) or 1e-6
+    cx = (left[0] + right[0]) / 2
+    cy = (top[1] + bottom[1]) / 2
+    return (nose[0] - cx) / face_w, (nose[1] - cy) / face_h
+```
+
+La calibración toma 5 objetivos (centro, izquierda, derecha, arriba, abajo) y construye un mapeo señal → pantalla:
+
+```python
+# web/nose_tracker.py
+TARGETS = [(0.5, 0.5), (0.1, 0.5), (0.9, 0.5), (0.5, 0.12), (0.5, 0.88)]
+range_x = right[0] - left[0]; range_y = bottom[1] - top[1]
+self.mapping = {"cx": cx, "cy": cy, "gain_x": span_x / range_x, "gain_y": span_y / range_y}
+```
+
+#### 1.6 Entrada de prueba (mouse)
+
+Para pruebas sin cámara, el mouse simula la mirada:
+
+```python
+# src/minigames/gaze_input.py
+class MouseSource(BaseSource):
+    def read(self, w, h):
+        x, y = pygame.mouse.get_pos()
+        return GazeSample(point=self._smooth(x, y, w, h))
+```
+
+#### 1.7 Conversión de la señal a acción: zonas y dwell
+
+La coordenada (x,y) no se usa como clic de píxel exacto; se interpreta por **zona** y **tiempo de permanencia** (`dwell`):
+
+```python
+# src/gaze_zones.py
+def update(self, x, y, now=None):
+    zone = self.zones.zone_at(x, y)
+    progress = min(1.0, (now - self.entered_at) / self.dwell_seconds)
+    should_trigger = progress >= 1.0 and not self.triggered
+    return zone, progress, should_trigger
+```
+
+Cuando se completa el dwell, el runtime dispara el evento y define el objetivo al centro de la zona:
+
+```python
+# src/v4_runtime.py
+active_zone, progress, triggered = dwell.update(point_x, point_y, now)
+target_x, target_y = zones.zone_center(active_zone)
+if triggered:
+    session.log_event("dwell_trigger", zone=active_zone, x=int(target_x), y=int(target_y))
+```
+
+### 2. Salidas / actuadores
+
+#### 2.1 Cursor real del sistema (actuador principal en escritorio)
+
+La salida física principal es mover el cursor del sistema operativo al objetivo calculado. `src/platform_utils.py` selecciona el backend según plataforma:
+
+```python
+# src/platform_utils.py
+def move_mouse(x, y):
+    if IS_WINDOWS:
+        _move_mouse_windows(x, y)   # ctypes.windll.user32.SetCursorPos
+    elif IS_MACOS:
+        _move_mouse_macos(x, y)     # CoreGraphics CGWarpMouseCursorPosition
+    elif IS_LINUX:
+        _move_mouse_x11(x, y)       # libX11: XWarpPointer + XFlush
+```
+
+Uso en runtime:
+
+```python
+# src/v4_runtime.py
+move_mouse(int(target_x), int(target_y))
+```
+
+#### 2.2 Salida visual (pantalla/UI)
+
+- **Escritorio (Pygame)**: dibuja zonas, barra de progreso de dwell, punto de calibración, mirada y objetivo.
+
+```python
+# src/v4_runtime.py
+_draw_zones(screen, pygame, zones, active_zone, progress)
+pygame.draw.circle(screen, (255, 0, 100), (int(point_x), int(point_y)), 12)    # mirada
+pygame.draw.circle(screen, (0, 255, 0), (int(target_x), int(target_y)), 18, 3)  # objetivo
+```
+
+- **Web (OpenCV + Streamlit/WebRTC)**: no mueve el cursor real; superpone estado, zonas y menús sobre el video procesado.
+
+```python
+# web/app.py
+out = self._process(img, width, height)
+return av.VideoFrame.from_ndarray(out, format="bgr24")
+```
+
+#### 2.3 Salida de audio (voz sintetizada, web)
+
+En el “Servicio de llamada”, al seleccionar una frase por mirada se anuncia con el sintetizador del navegador y se repite cada 3 s hasta desactivar. Incluye activación por gesto de usuario y fallback sonoro:
+
+```js
+// web/app.py (puente de voz)
+var utterance = new Utterance(state.phrase);
+utterance.lang = voice ? voice.lang : 'es-ES';
+synth.speak(utterance);
+state.timer = host.setInterval("window.__servicioLlamadaSpeak()", repeatMs); // 3000 ms
+```
+
+#### 2.4 Salida de datos (persistencia y análisis)
+
+`SessionStore` registra muestras y eventos para auditoría/análisis:
+
+```python
+# src/session_store.py
+CSV_HEADER = ["timestamp","point_x","point_y","blink","fixation","screen_x","screen_y",
+              "screen_width","screen_height","zone","dwell","event","rois"]
+self._writer = csv.writer(self._csv_file)
+self._writer.writerow(CSV_HEADER)
+```
+
+También persiste calibración/zonas reutilizables y genera mapa de calor:
+
+- `src/sessions/<id>/data.csv` (muestras)
+- `src/sessions/<id>/session.json` (metadatos/calibración/zonas/eventos)
+- `src/sessions/<id>/heatmap.png` (salida visual analítica)
+- `reusable_calibration_map.json` y `reusable_zones.json`
+
+#### 2.5 Salidas de control del sistema
+
+- Lanzamiento de procesos/scripts según SO (`popen_script` / `popen_command`).
+- Apertura de carpeta de datos en el explorador nativo (`explorer` / `open` / `xdg-open`).
+
+## Diagrama general de bloques
+
+```text
++-------------------------------+      +-----------------------------------+
+| ENTRADAS                      |      | ENTRADAS AUXILIARES / PRUEBA      |
+| - Cámara web (OpenCV)         |      | - Mouse (modo prueba)             |
+| - Cámara navegador (WebRTC)   |      | - Rostro (Haar Cascade)           |
++---------------+---------------+      +-----------------+-----------------+
+                \                                      /
+                 \                                    /
+                  v                                  v
+        +------------------------------------------------------------+
+        | ADQUISICIÓN Y PREPROCESAMIENTO                             |
+        | - Lectura de frame BGR                                     |
+        | - Flip horizontal (web) / conversión gris (face_check)     |
+        | - Validación de rostro/disponibilidad de cámara            |
+        +-----------------------------+------------------------------+
+                                      |
+                    +-----------------+------------------+
+                    |                                    |
+                    v                                    v
+      +-------------------------------+    +-------------------------------+
+      | MODO OJOS (EyeGestures v4)    |    | MODO CABEZA/NARIZ (MediaPipe) |
+      | step(frame,w,h) ->            |    | FaceLandmarker -> landmarks   |
+      | point, is_calibrating, target |    | head_signal + calibración 5pt |
+      +----------------+--------------+    +---------------+---------------+
+                       \                                  /
+                        \                                /
+                         v                              v
+                  +---------------------------------------------+
+                  | INTERPRETACIÓN DE INTERACCIÓN               |
+                  | GazeZones.zone_at(x,y) + DwellTracker       |
+                  | -> zona activa, progreso, trigger (clic)    |
+                  +----------------------+----------------------+
+                                         |
+         +-------------------------------+-------------------------------+
+         |                               |                               |
+         v                               v                               v
++-----------------------+   +---------------------------+   +---------------------------+
+| ACTUADOR CURSOR (PC)  |   | SALIDA VISUAL             |   | SALIDA AUDIO (WEB)        |
+| move_mouse(x,y)       |   | Pygame / overlay OpenCV   |   | SpeechSynthesis + beep    |
+| Win32 / X11 / Quartz  |   | zonas, barras, menús      |   | (Servicio de llamada)     |
++-----------------------+   +---------------------------+   +---------------------------+
+         \                               |                               /
+          \                              |                              /
+           v                             v                             v
+                  +---------------------------------------------+
+                  | REGISTRO / SALIDA DE DATOS                  |
+                  | SessionStore: CSV, JSON, heatmap, eventos  |
+                  | calibración/zonas reutilizables             |
+                  +---------------------------------------------+
+```
+
+## Librerías y justificación
+
+### Lenguaje: Python
+
+Se eligió **Python** porque integra de forma directa el pipeline completo del proyecto: captura de video, visión por computadora, estimación de mirada, UI de escritorio/web y persistencia de datos. Además, EyeGestures v4 expone su API en Python y el equipo puede prototipar rápido manteniendo compatibilidad multiplataforma.
+
+### Librerías principales
+
+| Librería | Rol en el proyecto | Justificación |
+|---|---|---|
+| `eyeGestures` (v4) | Estimación de mirada y calibración (`EyeGestures_v4.step`, `calibration_radius`, reutilización de puntos). | Es el núcleo de eye-tracking; abstrae el modelo/motor de inferencia y entrega coordenadas de mirada en tiempo real. |
+| `opencv-python` (`cv2`) | Captura de cámara, conversión de color, flip, Haar Cascade, dibujo de overlays. | Estándar práctico para procesamiento de video en tiempo real y preprocesamiento de frames. |
+| `mediapipe` | Detección de landmarks faciales para el modo cabeza/nariz (`FaceLandmarker`). | Permite una entrada alternativa robusta sin hardware extra, útil con lentes o baja estabilidad de mirada. |
+| `numpy` | Cálculos numéricos (heatmap, arreglos, manejo de imagen). | Eficiente y compatible con OpenCV/Matplotlib para operaciones numéricas. |
+| `pygame` | UI de escritorio en tiempo real y minijuegos. | Facilita renderizado rápido de zonas, HUD y escenas interactivas fullscreen. |
+| `tkinter` / `ttk` | Lanzador de escritorio (`main.py`, `src/__init__.py`). | Viene con Python y resuelve una GUI nativa simple para iniciar modos y utilidades. |
+| `matplotlib` | Generación de `heatmap.png` de sesión. | Visualización clara de densidad de mirada para análisis posterior. |
+| `streamlit` | Demo web y paneles de configuración/docente. | Permite publicar una interfaz web interactiva rápidamente en Python. |
+| `streamlit-webrtc` | Recepción de video WebRTC en navegador. | Integra streaming de cámara en tiempo real dentro de Streamlit. |
+| `av` (PyAV) | Conversión de frames WebRTC (`VideoFrame` <-> ndarray). | Puente eficiente entre WebRTC y procesamiento con OpenCV/NumPy. |
+| `Pillow` (`PIL`) | Carga de imagen de fondo en la GUI Tk. | Manejo sencillo de imágenes para interfaz de escritorio. |
+| `pytest` | Pruebas automatizadas (`tests/`). | Valida lógica (zonas/dwell/juegos/aprendizaje/rostro) sin depender de cámara real. |
+| Stdlib (`csv`, `json`, `time`, `os`, `ctypes`, `subprocess`) | Persistencia, tiempo, rutas, control de cursor/procesos multiplataforma. | Reduce dependencias externas y facilita portabilidad. |
+
+> Nota: `requirements.txt` de la raíz instala la demo web (`-r web/requirements.txt`). Para escritorio/minijuegos también se requieren `pygame`, `matplotlib` y `Pillow`.
+
+## Funcionalidades (resumen)
+
+- Seguimiento por **ojos** (EyeGestures v4) o **cabeza/nariz** (MediaPipe).
+- Calibración guiada y reutilización de calibración/zonas.
+- **Gaze Zones + Dwell** para interacción tolerante a error.
+- Minijuegos: Topo, Memoria, Quiz, Atrapa (ojos/cabeza/mouse).
+- Demo web con menú, tablero de comunicación con voz y quiz docente.
+- Registro de sesiones, CSV/JSON y mapa de calor.
 
 ## Requisitos
 
-- **Python 3.13 o superior** (lo exige EyeGestures 4 para el motor compilado).
+- **Python 3.13+** (requerido por EyeGestures v4).
 - Cámara web.
-- Para la demo web: navegador con WebRTC (Chrome, Edge, Firefox o Safari reciente).
-- En Windows/Linux se recomienda un entorno virtual. Tkinter viene incluido con Python en
-  Windows; en Linux puede requerir `python3-tk`.
+- Navegador con WebRTC para demo web (Chrome/Edge/Firefox/Safari reciente).
+- En Linux puede requerirse `python3-tk` para la GUI Tk.
 
 ## Instalación
-
-Demo web (es la que cubre `requirements.txt` de la raíz):
 
 ```bash
 python -m venv .venv
@@ -99,49 +338,52 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Para la app de escritorio y los minijuegos se necesita además `pygame`, `matplotlib` y
-`Pillow` (OpenCV y MediaPipe ya vienen con EyeGestures):
+Para app de escritorio/minijuegos:
 
 ```bash
 pip install pygame matplotlib Pillow
 ```
 
-## Cómo ejecutar
+## Ejecución
 
 ```bash
-# App de escritorio (Tkinter): calibración, seguimiento, zonas y minijuegos
-python main.py
-
-# Minijuegos directamente (elige ojos, cabeza o mouse)
-python minijuegos.py
-python minijuegos.py --input mouse        # probar sin cámara
-python minijuegos.py --game topo          # abrir un juego directo
-python minijuegos.py --help
-
-# Demo web
-streamlit run web/app.py
+python main.py              # App de escritorio
+python minijuegos.py        # Minijuegos (ojos/cabeza/mouse)
+streamlit run web/app.py    # Demo web
 ```
 
-En la demo web, si hay varias cámaras elige la externa en **SELECT DEVICE** dentro del
-recuadro de video.
+Opciones útiles:
+
+```bash
+python minijuegos.py --input mouse
+python minijuegos.py --game topo
+python minijuegos.py --help
+```
 
 ## Uso rápido
 
-1. Abre la app y permite el acceso a la cámara.
-2. Calibra: en modo ojos mira el círculo azul; en modo cabeza apunta con la nariz a los cinco
-   objetivos (centro, izquierda, derecha, arriba y abajo).
-3. Al terminar, elige una actividad y mira las tarjetas: mantener la mirada sobre una zona
-   durante el *dwell* la activa.
+1. Abrir la app y permitir acceso a cámara.
+2. Calibrar (ojos: mirar punto azul; cabeza: apuntar nariz a 5 objetivos).
+3. Mirar una zona y mantenerla durante el *dwell* para activar la acción.
 
-### Atajos de la app de escritorio y los minijuegos
+## Estructura del proyecto
 
-| Tecla | Acción |
-| --- | --- |
-| `R` | Recalibrar durante los minijuegos |
-| `Esc` | Salir o volver al menú |
-| `Ctrl + Q` | Salir |
-| `C` | Mostrar u ocultar el punto de mirada |
-| `1`-`4` | Elegir un juego del menú con teclado |
+```text
+main.py                  App de escritorio (Tkinter)
+minijuegos.py            Lanzador de minijuegos
+src/
+  v4_runtime.py          Calibración + seguimiento EyeGestures v4
+  gaze_zones.py          Zonas de mirada y DwellTracker
+  session_store.py       Sesiones, CSV, JSON y heatmap
+  face_check.py          Verificación de rostro en cámara
+  platform_utils.py      Mouse/pantalla/procesos multiplataforma
+  minigames/             Juegos y fuentes de entrada (ojos/cabeza/mouse)
+web/
+  app.py                 Demo web Streamlit + WebRTC
+  arcade.py              Menú/juegos/tablero en overlay de video
+  nose_tracker.py        Seguimiento por nariz para web
+tests/                   Pruebas automatizadas
+```
 
 ## Pruebas
 
@@ -149,57 +391,14 @@ recuadro de video.
 python -m pytest tests -q
 ```
 
-La suite cubre la lógica de los minijuegos, las zonas/dwell, el tablero de llamada, el sistema
-de aprendizaje y la comprobación de rostro, sin cámara ni ventana real.
+## Despliegue web
 
-## Despliegue en la nube
-
-La demo web está preparada para Streamlit Community Cloud:
-
-- `requirements.txt` (raíz) instala las dependencias web de `web/requirements.txt`.
-- `packages.txt` instala las librerías del sistema que necesita OpenCV/MediaPipe
-  (`libgl1`, `libglib2.0-0`, `libsm6`, `libxext6`, `libxrender1`, `libegl1`, `libgles2`,
-  `libgbm1`).
-
-Entrada de la demo: `web/app.py`.
-
-## Estructura del proyecto
-
-```
-main.py                  App de escritorio (Tkinter)
-minijuegos.py            Lanzador de minijuegos (elige modo)
-src/
-  __init__.py            Ventana Tk, diálogo de calibración y rutas
-  v4_runtime.py          Calibración + seguimiento con EyeGestures v4 y zonas
-  gaze_zones.py          Zonas de mirada y DwellTracker
-  session_store.py       Sesiones, CSV, JSON y mapas de calor
-  gaze_zones_wizard.py   Asistente para configurar las zonas
-  face_check.py          Comprueba que hay un rostro en cámara
-  platform_utils.py      Ratón, pantalla y procesos multiplataforma
-  minigames/             Juegos, menú, aprendizaje, entrada de mirada/cabeza
-web/
-  app.py                 Demo web (Streamlit + WebRTC)
-  arcade.py              Menú, minijuegos y tablero de llamada en OpenCV
-  nose_tracker.py        Seguimiento por nariz para la web
-  choice_panel.py        Elección de actividad tras calibrar
-  learning_panel.py      Panel del docente y reporte
-tests/                   Pruebas automatizadas
-```
-
-Las carpetas `examples/`, `Windows/`, `scripts/` y `tools/` son material heredado del
-proyecto original de EyeGestures y no forman parte del flujo actual.
-
-## Notas para desarrollo
-
-- El motor activo es **EyeGestures v4**. En la raíz hay una copia antigua (v3) del paquete;
-  los puntos de entrada (`main.py`, `minijuegos.py`, `web/app.py`, `example_v4.py`) quitan la
-  raíz de `sys.path` para que no tape al v4 instalado.
-- Los archivos de sesión usan claves en `snake_case`; la interfaz y los reportes se mantienen
-  en español.
+- `requirements.txt` (raíz): dependencias web.
+- `packages.txt`: libs del sistema para OpenCV/MediaPipe (`libgl1`, `libglib2.0-0`, etc.).
+- Entrada: `web/app.py`.
 
 ## Créditos y licencia
 
-- Motor de seguimiento ocular: [EyeGestures](https://github.com/NativeSensors/EyeGestures)
-  de NativeSensors.
-- Rostro y malla facial: [MediaPipe](https://mediapipe.dev/).
-- Este proyecto se distribuye con la licencia **GPL-3.0**; consulta [LICENSE](LICENSE).
+- Eye tracking: [EyeGestures](https://github.com/NativeSensors/EyeGestures) (NativeSensors).
+- Landmarks faciales: [MediaPipe](https://mediapipe.dev/).
+- Licencia: **GPL-3.0** (ver [LICENSE](LICENSE)).
