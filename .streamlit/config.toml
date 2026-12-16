@@ -1,2 +1,9 @@
 [server]
 headless = true
+
+[client]
+# Oculta el botón "Deploy" y el menú de Streamlit en la app publicada.
+toolbarMode = "minimal"
+
+[theme]
+primaryColor = "#2563eb"

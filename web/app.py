@@ -202,6 +202,7 @@ learning_panel = _load_module(
 choice_panel = _load_module(
     "web_choice_panel", os.path.join(ROOT, "web", "choice_panel.py")
 )
+intro = _load_module("web_intro", "intro.py")
 
 from eyeGestures import EyeGestures_v4
 
@@ -269,8 +270,9 @@ def _draw_calibration(frame, calib_point, progress=None, hint=None):
 
 
 class GazeProcessor(VideoProcessorBase):
-    def __init__(self, mode):
+    def __init__(self, mode, initial_activity=None):
         self.mode = mode
+        self.activity = initial_activity
         self.gestures = None
         self.nose = None
         self.arcade = None
@@ -354,10 +356,24 @@ class GazeProcessor(VideoProcessorBase):
             return out
         if not self.calibrated:
             self.calibrated = True
-            self.arcade.show_choice()
+            if self.activity is None:
+                # Sin actividad fijada, la mirada aún debe elegirla.
+                self.arcade.show_choice()
+            elif self.activity != "quiz_config":
+                # La portada ya decidió: se entra directo a su panel. Con el
+                # quiz no se muestra el menú clásico: su panel está abajo.
+                self.arcade.reset_state()
         if self.learning_request is not None:
             request, self.learning_request = self.learning_request, None
             self.arcade.start_learning(*request)
+        espera = choice_panel.mensaje_video(
+            self.activity, getattr(self.arcade, "learning_active", False)
+        )
+        if espera is not None:
+            out = img.copy()
+            _draw_text(out, espera[0], (0, 200, 0))
+            _draw_text(out, espera[1], (200, 200, 200), y=85)
+            return out
         gaze_point = (float(point[0]), float(point[1]))
         now = time.monotonic()
         self.arcade.step(gaze_point, now)
@@ -467,13 +483,36 @@ def _voice_bridge(stream):
 
 
 def main():
-    st.set_page_config(page_title="Control ocular - Demo", layout="wide")
-    st.title("Demo de control ocular")
+    st.set_page_config(
+        page_title=intro.TITULO,
+        page_icon="👁",
+        layout="wide",
+    )
+    if not st.session_state.get("empezar"):
+        perfil = st.query_params.get("perfil")
+        if intro.es_perfil(perfil):
+            # Recarga o redespliegue con el perfil en la URL: se entra directo
+            # a su panel en vez de volver a la portada.
+            st.session_state["empezar"] = True
+            st.session_state["activity"] = perfil
+        else:
+            # Portada: el tutor elige el perfil antes de encender la cámara.
+            intro.render()
+            return
+
+    # La actividad de la portada se fija antes de crear el video: así el
+    # procesador nace sabiendo a dónde ir y no pasa por la pantalla de
+    # elección al terminar de calibrar (eso producía un parpadeo de 1 s).
+    pendiente = st.session_state.get("actividad_inicial")
+    if pendiente is not None and st.session_state.get("activity") is None:
+        st.session_state["activity"] = pendiente
+        st.session_state.pop("actividad_inicial", None)
+
+    st.title("Control ocular")
     st.caption(
         "Seguimiento continuo con la webcam del navegador. Calibra mirando el "
-        "punto (ojos) o apuntando con la nariz (cabeza); al terminar eliges "
-        "entre el menú clásico y el Quiz del docente, que se manejan mirando "
-        "las zonas del video."
+        "punto (ojos) o apuntando con la nariz (cabeza); al terminar entras "
+        "directo a la actividad elegida, que se maneja mirando el video."
     )
 
     with st.sidebar:
@@ -493,8 +532,8 @@ def main():
         else:
             st.caption("Calibracion de ojos: mira el circulo azul hasta que termine.")
         st.caption(
-            "Tras calibrar: elige Tablero de comunicación o Quiz; el panel de "
-            "configuración se usa con el mouse."
+            "Tras calibrar entras a la actividad elegida en la portada; su "
+            "panel se usa con el mouse."
         )
         st.caption(
             "Si hay varias camaras, elige la externa en 'SELECT DEVICE' "
@@ -516,12 +555,31 @@ def main():
     mode = "nariz" if mode_label.startswith("Nariz") else "ojos"
     reset_count = st.session_state.get("reset_count", 0)
 
-    stream = webrtc_streamer(
-        key=f"gaze-{mode}-{reset_count}",
-        video_processor_factory=functools.partial(GazeProcessor, mode),
-        rtc_configuration=RTC_CONFIGURATION,
-        media_stream_constraints={"video": True, "audio": False},
-        async_processing=True,
+    choice_panel.render_status()
+
+    with st.container(key=choice_panel.VIDEO_KEY):
+        stream = webrtc_streamer(
+            key=f"gaze-{mode}-{reset_count}",
+            video_processor_factory=functools.partial(
+                GazeProcessor,
+                mode,
+                initial_activity=st.session_state.get("activity"),
+            ),
+            rtc_configuration=RTC_CONFIGURATION,
+            media_stream_constraints={"video": True, "audio": False},
+            async_processing=True,
+        )
+
+    # Guarda cámara y calibración ANTES de decidir el CSS: sin esto el estilo
+    # del video llegaría un run tarde. No pinta nada, así que no altera la
+    # estructura anterior al componente.
+    choice_panel.sincronizar_video(stream)
+
+    # El estilo va siempre detrás del video y siempre presente: cambiar la
+    # estructura anterior al componente lo remonta y tumba la calibración.
+    st.markdown(
+        choice_panel.video_css(choice_panel.ocultar_ahora()),
+        unsafe_allow_html=True,
     )
 
     with st.sidebar:

@@ -371,6 +371,17 @@ class Arcade:
     RESULT_SECONDS = 6.0
     MENU_TOP = 0.24
     MENU_FOOTER = 0.065
+    CHOSEN_TITLES = {
+        "clasico": "Tablero de comunicacion y videojuegos",
+        "quiz_config": "Quiz docente",
+    }
+    CHOSEN_HINTS = {
+        "clasico": "Mira una tarjeta del menu 1.5 s para empezar.",
+        "quiz_config": (
+            "La actividad ya esta elegida. Configura el quiz en el panel y "
+            "pulsa 'Iniciar quiz'; el video volvera para que el alumno juegue."
+        ),
+    }
 
     def __init__(self, gz, core, games, width, height, learning_game_cls=None):
         self.gz = gz
@@ -382,6 +393,8 @@ class Arcade:
         self.game = None
         self.callboard = None
         self.learning_active = False
+        # Resumen de la última partida del quiz del docente (lo lee el panel).
+        self.last_quiz = None
         self.resize(width, height)
 
     def resize(self, width, height):
@@ -409,6 +422,7 @@ class Arcade:
         self.state = "menu"
         self.choice_picker.reset()
         self.choice_selected = None
+        self.chosen = None
         self.call_picker.reset()
         self.game_picker.reset()
         self.armed_at = None
@@ -421,6 +435,7 @@ class Arcade:
         self.state = "choose"
         self.choice_picker.reset()
         self.choice_selected = None
+        self.chosen = None
         self.call_picker.reset()
         self.game_picker.reset()
         self.armed_at = None
@@ -429,12 +444,21 @@ class Arcade:
         self.results_until = None
 
     def choice_result(self):
+        """Devuelve la actividad elegida con la mirada y la deja confirmada.
+
+        Al leerla, el video pasa a la pantalla de confirmación y la mirada deja
+        de elegir (así no se cambia de actividad sin querer). Para volver a
+        elegir hay que llamar a ``show_choice()``.
+        """
         if self.state != "choose":
             return None
         choice = self.choice_selected
         if choice is None:
             return None
         self.choice_selected = None
+        self.chosen = choice
+        self.state = "chosen"
+        self.choice_picker.reset()
         return choice
 
     def _save_learning(self):
@@ -443,6 +467,13 @@ class Arcade:
                 self.game.save_results()
             except OSError:
                 pass
+            # Resumen para el panel: el alumno y sus aciertos.
+            self.last_quiz = {
+                "alumno": getattr(self.game, "student", ""),
+                "correctas": int(getattr(self.game, "score", 0)),
+                "total": len(getattr(self.game, "questions", []) or []),
+                "resumen": self.game.summary() if hasattr(self.game, "summary") else "",
+            }
         self.learning_active = False
 
     def _back_to_menu(self, now):
@@ -459,6 +490,7 @@ class Arcade:
         if self.learning_game_cls is None:
             raise RuntimeError("Sistema de aprendizaje no disponible")
         self._save_learning()
+        self.last_quiz = None
         self.callboard = None
         self.game = self.learning_game_cls(
             self.w,
@@ -477,6 +509,10 @@ class Arcade:
         return self.callboard.voice_state()
 
     def step(self, point, now):
+        if self.state == "chosen":
+            # Actividad ya elegida: la mirada no debe cambiarla sola.
+            self.choice_picker.reset()
+            return
         if self.state == "choose":
             if point is None:
                 self.choice_picker.reset()
@@ -533,6 +569,8 @@ class Arcade:
                 self._back_to_menu(now)
 
     def draw(self, frame, point, now):
+        if self.state == "chosen":
+            return self._draw_chosen(frame, point)
         if self.state == "choose":
             return self._draw_choice(frame, point)
         if self.state == "menu":
@@ -600,6 +638,56 @@ class Arcade:
                     self.choice_picker.progress,
                     color,
                 )
+        return _gaze(img, point)
+
+    def _draw_chosen(self, frame, point):
+        img = _dark(frame, 0.9)
+        title = self.CHOSEN_TITLES.get(self.chosen, "Actividad")
+        hint = self.CHOSEN_HINTS.get(self.chosen, "")
+        color = GOLD if self.chosen == "quiz_config" else ACCENT
+        header = (
+            int(self.w * 0.05),
+            int(self.h * 0.06),
+            int(self.w * 0.9),
+            int(self.h * 0.3),
+        )
+        img = _fill_rect(img, header, (25, 32, 45), 0.92)
+        cv2.rectangle(
+            img,
+            (header[0], header[1]),
+            (header[0] + header[2], header[1] + header[3]),
+            _bgr(color),
+            3,
+        )
+        _text(
+            img,
+            "Actividad elegida",
+            (self.w // 2, header[1] + int(header[3] * 0.22)),
+            MUTED,
+            0.8,
+            2,
+            center=True,
+        )
+        _text_block(
+            img,
+            title,
+            self.w // 2,
+            header[1] + int(header[3] * 0.58),
+            header[2] * 0.92,
+            color,
+            1.25,
+            3,
+        )
+        _text_block(img, hint, self.w // 2, int(self.h * 0.56), self.w * 0.82, FG, 0.8)
+        _text(
+            img,
+            "Para cambiar de actividad pulsa 'Volver a elegir'.",
+            (self.w // 2, int(self.h * 0.92)),
+            MUTED,
+            0.6,
+            2,
+            center=True,
+        )
         return _gaze(img, point)
 
     def _draw_menu(self, frame, point):

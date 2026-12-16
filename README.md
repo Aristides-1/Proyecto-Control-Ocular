@@ -28,6 +28,30 @@ class Camera:
 ```
 
 El runtime v4 (`src/v4_runtime.py`) captura frames y los envía al motor de mirada:
+=======
+### Demo web (Streamlit)
+- La cámara del navegador llega por **WebRTC**; todo el procesamiento ocurre en el servidor.
+- **Portada** antes de encender la cámara: el tutor elige *Personas con discapacidad severa*
+  (tablero) o *Test para niños con discapacidad motriz* (quiz); tras calibrar la app entra
+  directo en esa actividad.
+- Al terminar la calibración se elige una actividad (si no se eligió en la portada):
+  - **Tablero de comunicación** para habilidades especiales.
+  - **Quiz** para personas con discapacidad motriz.
+- Al mirar una tarjeta 1.5 s el video confirma la elección y la mirada deja de elegir; bajo
+  el video se indica la **Actividad elegida** y hay un botón **Volver a elegir**.
+- El panel de la actividad elegida se maneja con el mouse: el del quiz aparece en primer
+  plano (el video se oculta) y el del tablero queda bajo el video.
+- La cámara sigue conectada mientras se configura el quiz: al pulsar **Iniciar quiz con
+  este alumno** el video vuelve sin recalibrar y el alumno responde mirando las tarjetas.
+  Ocultar el video no corta la cámara: el componente sigue montado y solo se oculta con CSS.
+- **Servicio de llamada**: tablero de frases grandes ("Tengo sed", "Necesito ayuda", "Sí",
+  "No"...). Al mirar una frase se anuncia en voz alta con el sintetizador del navegador y se
+  repite cada 3 s hasta mirar **Desactivar llamada**; así la persona puede apartar la mirada.
+  Incluye el botón **Activar voz (una vez)** para desbloquear el audio del navegador.
+- Menú con el Servicio de llamada y los cuatro minijuegos dibujados sobre el video.
+- Botón **Volver al menú** sin recalibrar y **Reiniciar calibración**.
+- En la web solo se resalta la zona mirada dentro del video: no se mueve el cursor del
+  sistema.
 
 ```python
 # src/v4_runtime.py
